@@ -1,4 +1,5 @@
 import { API_URL } from "@/app/lib/config";
+import type { PdfBox } from "@/features/pdf";
 
 export interface PdfPage {
   pageNumber: number;
@@ -119,5 +120,27 @@ export async function deletePdfConversion(id: string): Promise<void> {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.message ?? `Delete failed: ${response.status}`);
+  }
+}
+
+// PATCH /pdf/:id/details/:outputKey: save boxes
+export async function updatePdfDetail(
+  id: string,
+  outputKey: string,
+  boxes: PdfBox[],
+): Promise<void> {
+  const response = await fetch(
+    `${API_URL}/pdf/${id}/details/${encodeURIComponent(outputKey)}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ boxes }),
+    },
+  );
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.message ?? `Save failed: ${response.status}`);
   }
 }

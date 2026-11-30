@@ -38,6 +38,9 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
     }
   }
 
+  let uploadText = `Upload ${files.length} file(s)`;
+  if (uploadMutation.isPending) uploadText = "Uploading…";
+
   return (
     <section className="panel">
       <div className="panel-header">
@@ -115,9 +118,7 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
               disabled={error !== "" || uploadMutation.isPending}
               onClick={() => uploadMutation.mutate(files)}
             >
-              {uploadMutation.isPending
-                ? "Uploading…"
-                : `Upload ${files.length} file(s)`}
+              {uploadText}
             </button>
           </div>
         )}

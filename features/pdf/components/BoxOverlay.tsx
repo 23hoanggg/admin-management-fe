@@ -19,7 +19,6 @@ interface BoxOverlayProps {
   onDragStart: (mode: DragMode, event: PointerEvent) => void;
 }
 
-// Bounding box
 export default function BoxOverlay({
   outputKey,
   box,
