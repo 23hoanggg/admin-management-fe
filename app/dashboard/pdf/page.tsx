@@ -36,7 +36,8 @@ export default function PdfListPage() {
       const converting = pdfs.some(
         (pdf) => pdf.status === "PENDING" || pdf.status === "PROCESSING",
       );
-      return converting ? 1000 : false;
+      if (converting) return 1000;
+      return false;
     },
   });
 

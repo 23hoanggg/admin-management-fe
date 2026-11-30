@@ -52,6 +52,7 @@ export default function PageImage({
     return selected.outputKey === outputKey && selected.index === index;
   }
 
+  // mouse down
   function startDrag(
     outputKey: string,
     index: number,
@@ -74,6 +75,7 @@ export default function PageImage({
     });
   }
 
+  // mouse move
   function handlePointerMove(event: PointerEvent) {
     const image = imageRef.current;
     if (!drag || !image) return;
@@ -92,6 +94,7 @@ export default function PageImage({
     onChangeBox(drag.outputKey, drag.index, coord);
   }
 
+  // mouse up
   function handlePointerUp() {
     setDrag(null);
   }
@@ -126,6 +129,7 @@ export default function PageImage({
                 isHovered={hoveredKey === detail.outputKey}
                 isSelected={isBoxSelected(detail.outputKey, index)}
                 onHover={onHover}
+                // mode = "move" (box body) or a corner name (resize)
                 onDragStart={(mode, event) =>
                   startDrag(detail.outputKey, index, box, mode, event)
                 }

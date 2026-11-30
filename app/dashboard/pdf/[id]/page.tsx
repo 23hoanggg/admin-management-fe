@@ -28,14 +28,17 @@ export default function PdfDetailPage() {
   } = useQuery({
     queryKey: ["pdf", "detail", id],
     queryFn: () => getPdfConversion(id),
-    // refetch while converting images or RunPod is analyzing
     refetchInterval: (query) => {
       const data = query.state.data;
+      if (!data) return false;
+
       const isWorking =
-        data?.status === "PENDING" ||
-        data?.status === "PROCESSING" ||
-        data?.runpodJobStatus === "PROCESSING";
-      return isWorking ? 3000 : false;
+        data.status === "PENDING" ||
+        data.status === "PROCESSING" ||
+        data.runpodJobStatus === "PROCESSING";
+
+      if (isWorking) return 3000;
+      return false;
     },
   });
 
@@ -147,36 +150,43 @@ export default function PdfDetailPage() {
               <a href={`${imageUrl}?download=true`} className="btn btn-sm">
                 Download
               </a>
+              <button type="button" className="btn btn-sm">
+                Add Box
+              </button>
             </div>
           </div>
 
           <div className="flex h-[70vh]">
             {/* list anh */}
             <div className="w-28 shrink-0 space-y-3 overflow-y-auto border-r bg-muted p-3">
-              {pdf.pages.map((page) => (
-                <button
-                  key={page.pageNumber}
-                  type="button"
-                  onClick={() => setCurrentPage(page.pageNumber)}
-                  className="block w-full text-center text-xs"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={pdfPageUrl(pdf.id, page.pageNumber)}
-                    alt={`Page ${page.pageNumber}`}
-                    loading="lazy"
-                    className={`w-full border bg-card ${
-                      page.pageNumber === currentPage
-                        ? "border-2 border-foreground"
-                        : ""
-                    }`}
-                  />
-                  {page.pageNumber}
-                </button>
-              ))}
+              {pdf.pages.map((page) => {
+                let borderClass = "";
+                if (page.pageNumber === currentPage) {
+                  borderClass = "border-2 border-foreground";
+                }
+
+                return (
+                  <button
+                    key={page.pageNumber}
+                    type="button"
+                    onClick={() => setCurrentPage(page.pageNumber)}
+                    className="block w-full text-center text-xs"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={pdfPageUrl(pdf.id, page.pageNumber)}
+                      alt={`Page ${page.pageNumber}`}
+                      loading="lazy"
+                      className={`w-full border bg-card ${borderClass}`}
+                    />
+                    {page.pageNumber}
+                  </button>
+                );
+              })}
             </div>
 
             <PdfViewer
+              conversionId={pdf.id}
               imageUrl={imageUrl}
               page={currentPage}
               details={details}
