@@ -5,6 +5,7 @@ interface SaveBarProps {
   onCancel: () => void;
 }
 
+//  Save / Cancel
 export default function SaveBar({
   isSaving,
   error,
@@ -12,12 +13,14 @@ export default function SaveBar({
   onCancel,
 }: SaveBarProps) {
   let saveText = "Save";
-  if (isSaving) saveText = "Saving…";
+  if (isSaving) {
+    saveText = "Saving…";
+  }
 
   return (
     <div className="space-y-2 rounded-md border p-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground"> Save edit:</span>
+        <span className="text-sm text-muted-foreground">Unsaved changes:</span>
 
         <div className="flex gap-2">
           <button
@@ -39,7 +42,9 @@ export default function SaveBar({
         </div>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error.message}</p>}
+      {error !== null && (
+        <p className="text-sm text-destructive">{error.message}</p>
+      )}
     </div>
   );
 }

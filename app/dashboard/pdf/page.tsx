@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   deletePdfConversion,
@@ -14,6 +14,13 @@ import DeleteButton from "@/app/components/DeleteButton";
 import PdfUploader from "./PdfUploader";
 
 const PAGE_SIZE = 7;
+
+function formatTotalPages(totalPages?: number): string {
+  if (totalPages === undefined) {
+    return "–";
+  }
+  return String(totalPages);
+}
 
 export default function PdfListPage() {
   const queryClient = useQueryClient();
@@ -32,11 +39,18 @@ export default function PdfListPage() {
     queryKey: ["pdf", "list", page, status, search],
     queryFn: () => listPdfConversions(page, PAGE_SIZE, status, search),
     refetchInterval: (query) => {
-      const pdfs = query.state.data?.conversions ?? [];
-      const converting = pdfs.some(
+      const listData = query.state.data;
+      if (!listData) {
+        return false;
+      }
+
+      const hasConvertingFile = listData.conversions.some(
         (pdf) => pdf.status === "PENDING" || pdf.status === "PROCESSING",
       );
-      if (converting) return 1000;
+
+      if (hasConvertingFile) {
+        return 1000;
+      }
       return false;
     },
   });
@@ -46,10 +60,15 @@ export default function PdfListPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pdf"] }),
   });
 
-  function handleSearch(event: React.SubmitEvent<HTMLFormElement>) {
+  function handleSearch(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     setSearch(searchInput.trim());
     setPage(1);
+  }
+
+  let availableStatuses: string[] = [];
+  if (config) {
+    availableStatuses = config.statuses;
   }
 
   return (
@@ -82,7 +101,7 @@ export default function PdfListPage() {
               className="input w-36"
             >
               <option value="">All statuses</option>
-              {config?.statuses.map((value) => (
+              {availableStatuses.map((value) => (
                 <option key={value} value={value}>
                   {value}
                 </option>
@@ -146,7 +165,9 @@ export default function PdfListPage() {
                   <td>
                     <StatusBadge status={pdf.status} />
                   </td>
-                  <td className="text-right">{pdf.totalPages ?? "–"}</td>
+                  <td className="text-right">
+                    {formatTotalPages(pdf.totalPages)}
+                  </td>
                   <td className="text-muted-foreground">
                     {new Date(pdf.createdAt).toLocaleString("en-GB")}
                   </td>
