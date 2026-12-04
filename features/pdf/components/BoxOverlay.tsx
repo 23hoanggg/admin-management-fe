@@ -1,9 +1,9 @@
-import { PointerEvent } from "react";
-import { DragMode, PdfBox, ResizeCorner } from "../types/pdf";
+import type { PointerEvent } from "react";
+import type { DragMode, PdfBox, ResizeCorner } from "../types/pdf";
 import { boxToStyle } from "../utils/geometry";
 import ResizeHandle from "./ResizeHandle";
 
-const CORNERS: ResizeCorner[] = [
+const RESIZE_CORNERS: ResizeCorner[] = [
   "top-left",
   "top-right",
   "bottom-left",
@@ -15,8 +15,21 @@ interface BoxOverlayProps {
   box: PdfBox;
   isHovered: boolean;
   isSelected: boolean;
+  isDrawing: boolean;
+  label: string;
   onHover: (key: string | null) => void;
   onDragStart: (mode: DragMode, event: PointerEvent) => void;
+}
+
+// dang chon > hover > mac dinh
+function getBoxColorClass(isSelected: boolean, isHovered: boolean): string {
+  if (isSelected) {
+    return "border-blue-500 bg-blue-500/25";
+  }
+  if (isHovered) {
+    return "border-green-500 bg-green-500/25";
+  }
+  return "border-red-500";
 }
 
 export default function BoxOverlay({
@@ -24,31 +37,41 @@ export default function BoxOverlay({
   box,
   isHovered,
   isSelected,
+  isDrawing,
+  label,
   onHover,
   onDragStart,
 }: BoxOverlayProps) {
-  let colorClass = "border-red-500";
-  if (isHovered) colorClass = "border-green-500 bg-green-500/25";
-  if (isSelected) colorClass = "border-blue-500 bg-blue-500/25";
+  const colorClass = getBoxColorClass(isSelected, isHovered);
+
+  let interactionClass = "cursor-move";
+  if (isDrawing) {
+    interactionClass = "pointer-events-none";
+  }
 
   return (
     <div
       onMouseEnter={() => onHover(outputKey)}
       onMouseLeave={() => onHover(null)}
       onPointerDown={(event) => {
+        if (isDrawing) {
+          return;
+        }
         event.stopPropagation();
         onDragStart("move", event);
       }}
-      className={`absolute cursor-move border-2 ${colorClass}`}
-      style={boxToStyle(box)}
+      className={`absolute border-2 ${interactionClass} ${colorClass}`}
+      style={boxToStyle(box.coord)}
     >
-      {/* label box */}
-      <span className="absolute bottom-full left-0 bg-black px-1 text-xs font-bold text-white">
-        {outputKey}
-      </span>
+      {label !== "" && (
+        <span className="absolute bottom-full left-0 bg-black px-1 text-xs font-bold text-white">
+          {label}
+        </span>
+      )}
 
       {isSelected &&
-        CORNERS.map((corner) => (
+        !isDrawing &&
+        RESIZE_CORNERS.map((corner) => (
           <ResizeHandle
             key={corner}
             corner={corner}

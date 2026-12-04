@@ -1,9 +1,38 @@
-import { PdfDetail } from "../types/pdf";
+import type { BoxCoord, PdfDetail } from "../types/pdf";
 
-// item NG
-export function getNgDetails(detailsJson?: string): PdfDetail[] {
-  if (!detailsJson) return [];
+export function createBoxKey(): string {
+  return crypto.randomUUID().slice(0, 6);
+}
 
-  const details: PdfDetail[] = JSON.parse(detailsJson);
-  return details.filter((detail) => detail.overall !== "OK");
+// list detail items
+export function getEditableDetails(details: PdfDetail[]): PdfDetail[] {
+  const ngDetails = details.filter(
+    (detail) => !detail.isAdded && detail.overall !== "OK",
+  );
+  const addedBoxes = details.filter((detail) => detail.isAdded);
+  return [...ngDetails, ...addedBoxes];
+}
+
+// box name
+export function getBoxName(detail: PdfDetail): string {
+  if (detail.isAdded) return `${detail.outputKey}`;
+  return detail.outputKey;
+}
+
+// update detail box coord
+export function updateDetailBoxCoord(
+  details: PdfDetail[],
+  outputKey: string,
+  boxIndex: number,
+  coord: BoxCoord,
+): PdfDetail[] {
+  return details.map((detail) => {
+    if (detail.outputKey !== outputKey) return detail;
+
+    const boxes = detail.boxes.map((box, index) => {
+      if (index !== boxIndex) return box;
+      return { coord, pageId: box.pageId };
+    });
+    return { ...detail, boxes };
+  });
 }

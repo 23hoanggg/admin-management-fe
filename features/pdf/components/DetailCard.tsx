@@ -1,4 +1,5 @@
-import { PdfDetail } from "../types/pdf";
+import type { PdfDetail } from "../types/pdf";
+import { getBoxName } from "../utils/details";
 
 interface DetailCardProps {
   detail: PdfDetail;
@@ -8,6 +9,18 @@ interface DetailCardProps {
   onSelect: (key: string) => void;
 }
 
+// dang chon > hover > mac dinh
+function getCardColorClass(isSelected: boolean, isHovered: boolean): string {
+  if (isSelected) {
+    return "border-blue-500 bg-blue-50 dark:bg-blue-500/10";
+  }
+  if (isHovered) {
+    return "border-green-400 bg-green-50 dark:bg-green-500/10";
+  }
+  return "border-border";
+}
+
+// detail card
 export default function DetailCard({
   detail,
   isHovered,
@@ -15,10 +28,11 @@ export default function DetailCard({
   onHover,
   onSelect,
 }: DetailCardProps) {
-  let colorClass = "border-border";
-  if (isHovered)
-    colorClass = "border-green-400 bg-green-50 dark:bg-green-500/10";
-  if (isSelected) colorClass = "border-blue-500 bg-blue-50 dark:bg-blue-500/10";
+  const colorClass = getCardColorClass(isSelected, isHovered);
+  const title = getBoxName(detail);
+
+  let status = detail.overall;
+  if (detail.isAdded) status = "Added";
 
   return (
     <div
@@ -28,10 +42,8 @@ export default function DetailCard({
       className={`cursor-pointer rounded-md border p-3 transition-colors ${colorClass}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-bold">{detail.outputKey}</span>
-        <span className="text-xs font-medium text-destructive">
-          {detail.overall}
-        </span>
+        <span className="text-sm font-bold">{title}</span>
+        <span className="text-xs font-medium text-destructive">{status}</span>
       </div>
 
       {detail.text.map((line, index) => (

@@ -9,6 +9,7 @@ interface DetailListProps {
   onSelect: (key: string) => void;
 }
 
+// danh sach card
 export default function DetailList({
   details,
   hoveredKey,

@@ -1,13 +1,21 @@
 /* eslint-disable @next/next/no-img-element */
-import { PointerEvent, useRef, useState } from "react";
-import {
+import { type PointerEvent, useRef, useState } from "react";
+import type {
   BoxCoord,
   DragMode,
-  PdfBox,
   PdfDetail,
+  Point,
   SelectedBox,
 } from "../types/pdf";
-import { mouseToRatio, moveBox, resizeBox } from "../utils/geometry";
+import {
+  boxToStyle,
+  createBox,
+  isTooSmall,
+  mouseToRatio,
+  moveBox,
+  resizeBox,
+} from "../utils/geometry";
+import { getBoxName } from "../utils/details";
 import BoxOverlay from "./BoxOverlay";
 
 interface PageImageProps {
@@ -19,14 +27,21 @@ interface PageImageProps {
   onHover: (key: string | null) => void;
   onSelect: (selected: SelectedBox | null) => void;
   onChangeBox: (outputKey: string, index: number, coord: BoxCoord) => void;
+  isDrawing: boolean;
+  onAddBox: (coord: BoxCoord) => void;
 }
 
-interface Drag {
+interface DragState {
   outputKey: string;
   index: number;
   mode: DragMode;
-  startMouse: { x: number; y: number };
+  startMouse: Point;
   startCoord: BoxCoord;
+}
+
+interface DrawingBoxState {
+  start: Point;
+  end: Point;
 }
 
 export default function PageImage({
@@ -38,66 +53,120 @@ export default function PageImage({
   onHover,
   onSelect,
   onChangeBox,
+  isDrawing,
+  onAddBox,
 }: PageImageProps) {
-  const imageRef = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const imageContainerRef = useRef<HTMLDivElement>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const [drawingBox, setDrawingBox] = useState<DrawingBoxState | null>(null);
 
-  // page_id
-  function isOnThisPage(box: PdfBox) {
-    return box.page_id === page - 1;
+  // chuot -> ti le tren anh
+  function getPointerPosition(event: PointerEvent): Point | null {
+    const container = imageContainerRef.current;
+    if (container === null) {
+      return null;
+    }
+    console.log("pointer position: ", mouseToRatio(event, container));
+    return mouseToRatio(event, container);
   }
 
-  function isBoxSelected(outputKey: string, index: number) {
-    if (!selected) return false;
-    return selected.outputKey === outputKey && selected.index === index;
+  function capturePointer(event: PointerEvent): void {
+    const container = imageContainerRef.current;
+    if (container !== null) {
+      container.setPointerCapture(event.pointerId);
+    }
   }
 
-  // mouse down
+  // drag box
   function startDrag(
     outputKey: string,
     index: number,
-    box: PdfBox,
+    coord: BoxCoord,
     mode: DragMode,
     event: PointerEvent,
-  ) {
-    const image = imageRef.current;
-    if (!image) return;
+  ): void {
+    const mouse = getPointerPosition(event);
+    if (mouse === null) {
+      return;
+    }
 
     onSelect({ outputKey, index });
-    image.setPointerCapture(event.pointerId);
-
-    setDrag({
+    capturePointer(event);
+    setDragState({
       outputKey,
       index,
       mode,
-      startMouse: mouseToRatio(event, image),
-      startCoord: box.coord,
+      startMouse: mouse,
+      startCoord: coord,
     });
   }
 
-  // mouse move
-  function handlePointerMove(event: PointerEvent) {
-    const image = imageRef.current;
-    if (!drag || !image) return;
-
-    const mouse = mouseToRatio(event, image);
-    const dx = mouse.x - drag.startMouse.x;
-    const dy = mouse.y - drag.startMouse.y;
-
-    let coord: BoxCoord;
-    if (drag.mode === "move") {
-      coord = moveBox(drag.startCoord, dx, dy);
-    } else {
-      coord = resizeBox(drag.startCoord, drag.mode, dx, dy);
+  function startDrawing(event: PointerEvent): void {
+    if (!isDrawing) {
+      return;
     }
 
-    onChangeBox(drag.outputKey, drag.index, coord);
+    const mouse = getPointerPosition(event);
+    if (mouse === null) {
+      return;
+    }
+
+    capturePointer(event);
+    setDrawingBox({ start: mouse, end: mouse });
   }
 
-  // mouse up
-  function handlePointerUp() {
-    setDrag(null);
+  function handlePointerMove(event: PointerEvent): void {
+    const mouse = getPointerPosition(event);
+    if (mouse === null) {
+      return;
+    }
+
+    // ve box
+    if (drawingBox !== null) {
+      setDrawingBox({ start: drawingBox.start, end: mouse });
+    }
+
+    // keo box
+    if (dragState !== null) {
+      const dx = mouse.x - dragState.startMouse.x;
+      const dy = mouse.y - dragState.startMouse.y;
+
+      let nextCoord: BoxCoord;
+      if (dragState.mode === "move") {
+        nextCoord = moveBox(dragState.startCoord, dx, dy);
+        console.log(nextCoord);
+      } else {
+        nextCoord = resizeBox(dragState.startCoord, dragState.mode, dx, dy);
+      }
+
+      onChangeBox(dragState.outputKey, dragState.index, nextCoord);
+    }
   }
+
+  function handlePointerUp(): void {
+    if (drawingBox !== null) {
+      const coord = createBox(drawingBox.start, drawingBox.end);
+      if (!isTooSmall(coord)) {
+        onAddBox(coord);
+      }
+    }
+
+    setDrawingBox(null);
+    setDragState(null);
+  }
+
+  // cancel
+  function handlePointerCancel(): void {
+    setDrawingBox(null);
+    setDragState(null);
+  }
+
+  let containerCursorClass = "";
+  if (isDrawing) {
+    containerCursorClass = "cursor-crosshair";
+  }
+
+  const currentPageId = page - 1;
 
   return (
     <div
@@ -105,10 +174,12 @@ export default function PageImage({
       className="flex flex-1 items-center justify-center overflow-auto bg-muted p-4"
     >
       <div
-        ref={imageRef}
+        ref={imageContainerRef}
+        onPointerDown={startDrawing}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className="relative h-full touch-none select-none"
+        onPointerCancel={handlePointerCancel}
+        className={`relative h-full touch-none select-none ${containerCursorClass}`}
       >
         <img
           src={imageUrl}
@@ -119,7 +190,16 @@ export default function PageImage({
 
         {details.map((detail) =>
           detail.boxes.map((box, index) => {
-            if (!isOnThisPage(box)) return null;
+            if (box.pageId !== currentPageId) {
+              return null;
+            }
+
+            let selectedNow = false;
+            if (selected !== null) {
+              selectedNow =
+                selected.outputKey === detail.outputKey &&
+                selected.index === index;
+            }
 
             return (
               <BoxOverlay
@@ -127,15 +207,23 @@ export default function PageImage({
                 outputKey={detail.outputKey}
                 box={box}
                 isHovered={hoveredKey === detail.outputKey}
-                isSelected={isBoxSelected(detail.outputKey, index)}
+                isSelected={selectedNow}
+                isDrawing={isDrawing}
+                label={getBoxName(detail)}
                 onHover={onHover}
-                // mode = "move" (box body) or a corner name (resize)
                 onDragStart={(mode, event) =>
-                  startDrag(detail.outputKey, index, box, mode, event)
+                  startDrag(detail.outputKey, index, box.coord, mode, event)
                 }
               />
             );
           }),
+        )}
+
+        {drawingBox !== null && (
+          <div
+            className="pointer-events-none absolute border-2 border-blue-500 bg-blue-500/10"
+            style={boxToStyle(createBox(drawingBox.start, drawingBox.end))}
+          />
         )}
       </div>
     </div>

@@ -9,6 +9,21 @@ interface PdfUploaderProps {
   onUploaded: () => void;
 }
 
+function validateSelectedFiles(files: File[], config: PdfConfig): string {
+  if (files.length > config.maxFiles) {
+    return `You can upload at most ${config.maxFiles} files at once.`;
+  }
+
+  const maxSizeBytes = config.maxFileSizeMb * 1024 * 1024;
+  for (const file of files) {
+    if (file.size > maxSizeBytes) {
+      return `${file.name} is larger than ${config.maxFileSizeMb} MB.`;
+    }
+  }
+
+  return "";
+}
+
 export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [message, setMessage] = useState("");
@@ -22,24 +37,27 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
     },
   });
 
-  function addFiles(fileList: FileList | null) {
-    if (!fileList) return;
+  function addFiles(fileList: FileList | null): void {
+    if (fileList === null) {
+      return;
+    }
     setFiles([...files, ...Array.from(fileList)]);
     setMessage("");
   }
 
-  let error = "";
-  if (files.length > config.maxFiles) {
-    error = `You can upload at most ${config.maxFiles} files at once.`;
-  }
-  for (const file of files) {
-    if (file.size > config.maxFileSizeMb * 1024 * 1024) {
-      error = `${file.name} is larger than ${config.maxFileSizeMb} MB.`;
-    }
+  function removeFileAt(indexToRemove: number): void {
+    const remainingFiles = files.filter(
+      (_file, currentIndex) => currentIndex !== indexToRemove,
+    );
+    setFiles(remainingFiles);
   }
 
+  const validationError = validateSelectedFiles(files, config);
+
   let uploadText = `Upload ${files.length} file(s)`;
-  if (uploadMutation.isPending) uploadText = "Uploading…";
+  if (uploadMutation.isPending) {
+    uploadText = "Uploading…";
+  }
 
   return (
     <section className="panel">
@@ -51,7 +69,6 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
       </div>
 
       <div className="space-y-3 p-4">
-        {/* Bấm để chọn file, hoặc kéo thả file*/}
         <label
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
@@ -73,12 +90,11 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
           />
         </label>
 
-        {/* Danh sách file đã chọn */}
         {files.length > 0 && (
           <ul className="divide-y rounded-md border">
             {files.map((file, index) => (
               <li
-                key={index}
+                key={`${file.name}-${index}`}
                 className="flex items-center justify-between px-3 py-2 text-sm"
               >
                 <span>{file.name}</span>
@@ -87,9 +103,7 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() =>
-                      setFiles(files.filter((_, i) => i !== index))
-                    }
+                    onClick={() => removeFileAt(index)}
                   >
                     Remove
                   </button>
@@ -99,13 +113,15 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
           </ul>
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {validationError !== "" && (
+          <p className="text-sm text-destructive">{validationError}</p>
+        )}
         {uploadMutation.isError && (
           <p className="text-sm text-destructive">
             {uploadMutation.error.message}
           </p>
         )}
-        {message && <p className="text-sm text-success">{message}</p>}
+        {message !== "" && <p className="text-sm text-success">{message}</p>}
 
         {files.length > 0 && (
           <div className="flex justify-end gap-2">
@@ -115,7 +131,7 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={error !== "" || uploadMutation.isPending}
+              disabled={validationError !== "" || uploadMutation.isPending}
               onClick={() => uploadMutation.mutate(files)}
             >
               {uploadText}
