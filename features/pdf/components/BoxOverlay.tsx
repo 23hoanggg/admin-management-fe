@@ -19,6 +19,7 @@ interface BoxOverlayProps {
   label: string;
   onHover: (key: string | null) => void;
   onDragStart: (mode: DragMode, event: PointerEvent) => void;
+  onDelete: () => void;
 }
 
 // slected > hover > default
@@ -41,6 +42,7 @@ export default function BoxOverlay({
   label,
   onHover,
   onDragStart,
+  onDelete,
 }: BoxOverlayProps) {
   const stateClass = getBoxStateClass(isSelected, isHovered);
 
@@ -67,6 +69,18 @@ export default function BoxOverlay({
         <span className="pointer-events-none absolute bottom-full left-0 bg-black px-1 text-xs font-bold text-white">
           {label}
         </span>
+      )}
+
+      {/* delete button */}
+      {isSelected && !isDrawing && (
+        <button
+          type="button"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={onDelete}
+          className="absolute top-full right-0 bg-red-600 px-1 text-xs font-bold text-white hover:bg-red-700"
+        >
+          x
+        </button>
       )}
 
       {isSelected &&
