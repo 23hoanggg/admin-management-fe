@@ -29,6 +29,7 @@ interface PageImageProps {
   onChangeBox: (outputKey: string, index: number, coord: BoxCoord) => void;
   isDrawing: boolean;
   onAddBox: (coord: BoxCoord) => void;
+  onDeleteBox: (outputKey: string, index: number) => void;
 }
 
 interface DragState {
@@ -55,6 +56,7 @@ export default function PageImage({
   onChangeBox,
   isDrawing,
   onAddBox,
+  onDeleteBox,
 }: PageImageProps) {
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
@@ -214,6 +216,7 @@ export default function PageImage({
                 onDragStart={(mode, event) =>
                   startDrag(detail.outputKey, index, box.coord, mode, event)
                 }
+                onDelete={() => onDeleteBox(detail.outputKey, index)}
               />
             );
           }),

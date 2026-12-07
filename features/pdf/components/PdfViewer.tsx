@@ -13,6 +13,7 @@ import type { BoxCoord, PdfDetail, SelectedBox } from "../types/pdf";
 import {
   createBoxKey,
   getEditableDetails,
+  removeDetailBox,
   updateDetailBoxCoord,
 } from "../utils/details";
 import PageImage from "./PageImage";
@@ -50,17 +51,6 @@ export default function PdfViewer({
     selectedKey = selected.outputKey;
   }
 
-  // delete box (added box)
-  let deletableBox: PdfDetail | null = null;
-  if (selected !== null) {
-    const found = shownDetails.find(
-      (detail) =>
-        detail.isAdded &&
-        detail.outputKey === selected.outputKey &&
-        detail.boxes[0].pageId === currentPage - 1,
-    );
-    if (found) deletableBox = found;
-  }
   const hasUnsavedChanges = draft !== null;
 
   function goToPage(nextPage: number): void {
@@ -96,7 +86,7 @@ export default function PdfViewer({
     setDraft(nextDetails);
   }
 
-  // ve xong 1 box moi
+  // draw box
   function handleAddBox(coord: BoxCoord): void {
     const newBox: PdfDetail = {
       outputKey: createBoxKey(),
@@ -112,14 +102,8 @@ export default function PdfViewer({
   }
 
   // delete box
-  function handleDeleteBox(): void {
-    if (deletableBox === null) {
-      return;
-    }
-    const remaining = shownDetails.filter(
-      (detail) => detail.outputKey !== deletableBox.outputKey,
-    );
-    console.log("remaining: ", remaining);
+  function handleDeleteBox(outputKey: string, index: number): void {
+    const remaining = removeDetailBox(shownDetails, outputKey, index);
     setDraft(remaining);
     setSelected(null);
   }
@@ -235,19 +219,11 @@ export default function PdfViewer({
           <button type="button" className="btn btn-sm" onClick={toggleDrawing}>
             {drawButtonText}
           </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-danger"
-            disabled={deletableBox === null || saveMutation.isPending}
-            onClick={handleDeleteBox}
-          >
-            Delete Box
-          </button>
         </div>
       </div>
 
       <div className="flex h-[70vh]">
-        {/* anh thu nho */}
+        {/* thumbnail */}
         <div className="w-28 shrink-0 space-y-3 overflow-y-auto border-r bg-muted p-3">
           {pages.map((page) => {
             let borderClass = "";
@@ -292,6 +268,7 @@ export default function PdfViewer({
             onChangeBox={handleChangeBox}
             isDrawing={isDrawing}
             onAddBox={handleAddBox}
+            onDeleteBox={handleDeleteBox}
           />
 
           <div className="w-80 shrink-0 space-y-2 overflow-y-auto border-l bg-card p-3 lg:w-96">

@@ -36,3 +36,24 @@ export function updateDetailBoxCoord(
     return { ...detail, boxes };
   });
 }
+
+// delete box
+export function removeDetailBox(
+  details: PdfDetail[],
+  outputKey: string,
+  boxIndex: number,
+): PdfDetail[] {
+  const result: PdfDetail[] = [];
+  for (const detail of details) {
+    if (detail.outputKey !== outputKey) {
+      result.push(detail);
+      continue;
+    }
+    if (detail.isAdded) {
+      continue;
+    }
+    const boxes = detail.boxes.filter((_, index) => index !== boxIndex);
+    result.push({ ...detail, boxes });
+  }
+  return result;
+}
