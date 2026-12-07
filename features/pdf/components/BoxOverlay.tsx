@@ -21,15 +21,15 @@ interface BoxOverlayProps {
   onDragStart: (mode: DragMode, event: PointerEvent) => void;
 }
 
-// dang chon > hover > mac dinh
-function getBoxColorClass(isSelected: boolean, isHovered: boolean): string {
+// slected > hover > default
+function getBoxStateClass(isSelected: boolean, isHovered: boolean): string {
   if (isSelected) {
-    return "border-blue-500 bg-blue-500/25";
+    return "z-20 border-blue-500 bg-blue-500/25";
   }
   if (isHovered) {
-    return "border-green-500 bg-green-500/25";
+    return "z-10 border-green-500 bg-green-500/25";
   }
-  return "border-red-500";
+  return "z-0 border-red-500";
 }
 
 export default function BoxOverlay({
@@ -42,7 +42,7 @@ export default function BoxOverlay({
   onHover,
   onDragStart,
 }: BoxOverlayProps) {
-  const colorClass = getBoxColorClass(isSelected, isHovered);
+  const stateClass = getBoxStateClass(isSelected, isHovered);
 
   let interactionClass = "cursor-move";
   if (isDrawing) {
@@ -60,11 +60,11 @@ export default function BoxOverlay({
         event.stopPropagation();
         onDragStart("move", event);
       }}
-      className={`absolute border-2 ${interactionClass} ${colorClass}`}
+      className={`absolute border-2 ${interactionClass} ${stateClass}`}
       style={boxToStyle(box.coord)}
     >
       {label !== "" && (
-        <span className="absolute bottom-full left-0 bg-black px-1 text-xs font-bold text-white">
+        <span className="pointer-events-none absolute bottom-full left-0 bg-black px-1 text-xs font-bold text-white">
           {label}
         </span>
       )}
