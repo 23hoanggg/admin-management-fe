@@ -81,6 +81,11 @@ export function pdfPageUrl(id: string, pageNumber: number): string {
   return `${API_URL}/pdf/${id}/pages/${pageNumber}`;
 }
 
+// thumbnail url (anh nho cho cot ben trai)
+export function pdfThumbUrl(id: string, pageNumber: number): string {
+  return `${pdfPageUrl(id, pageNumber)}?thumb=true`;
+}
+
 // POST /pdf/to-images: upload pdf
 export async function uploadPdfs(files: File[]): Promise<{ ids: string[] }> {
   const formData = new FormData();

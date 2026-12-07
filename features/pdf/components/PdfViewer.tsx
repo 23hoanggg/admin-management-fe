@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type PdfPage,
   pdfPageUrl,
+  pdfThumbUrl,
   saveAddedBoxes,
   updatePdfDetail,
 } from "@/app/lib/api/pdf";
@@ -263,8 +264,14 @@ export default function PdfViewer({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={pdfPageUrl(conversionId, page.pageNumber)}
+                  src={pdfThumbUrl(conversionId, page.pageNumber)}
                   alt={`Page ${page.pageNumber}`}
+                  onError={(event) => {
+                    const img = event.currentTarget;
+                    if (img.dataset.fallback) return;
+                    img.dataset.fallback = "true";
+                    img.src = pdfPageUrl(conversionId, page.pageNumber);
+                  }}
                   className={`w-full border bg-card ${borderClass}`}
                 />
                 {page.pageNumber}

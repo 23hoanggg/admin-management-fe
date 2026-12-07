@@ -221,7 +221,7 @@ export default function PageImage({
 
         {drawingBox !== null && (
           <div
-            className="pointer-events-none absolute border-2 border-blue-500 bg-blue-500/10"
+            className="pointer-events-none absolute z-30 border-2 border-blue-500 bg-blue-500/10"
             style={boxToStyle(createBox(drawingBox.start, drawingBox.end))}
           />
         )}
