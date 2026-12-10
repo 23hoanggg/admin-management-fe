@@ -6,8 +6,10 @@ export function createBoxKey(): string {
 
 // list detail items
 export function getEditableDetails(details: PdfDetail[]): PdfDetail[] {
+  // bo qua loi da xoa het box
   const ngDetails = details.filter(
-    (detail) => !detail.isAdded && detail.overall !== "OK",
+    (detail) =>
+      !detail.isAdded && detail.overall !== "OK" && detail.boxes.length > 0,
   );
   const addedBoxes = details.filter((detail) => detail.isAdded);
   return [...ngDetails, ...addedBoxes];
