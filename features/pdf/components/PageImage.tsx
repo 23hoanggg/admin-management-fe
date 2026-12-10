@@ -61,6 +61,9 @@ export default function PageImage({
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [drawingBox, setDrawingBox] = useState<DrawingBoxState | null>(null);
+  // url anh da tai xong, khac imageUrl = dang tai
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const isLoading = loadedUrl !== imageUrl;
 
   // chuot -> ti le tren anh
   function getPointerPosition(event: PointerEvent): Point | null {
@@ -170,11 +173,22 @@ export default function PageImage({
 
   const currentPageId = page - 1;
 
+  let imageClass = "opacity-100 transition-opacity duration-200";
+  if (isLoading) {
+    imageClass = "opacity-0";
+  }
+
   return (
     <div
       onPointerDown={() => onSelect(null)}
-      className="flex flex-1 items-center justify-center overflow-auto bg-muted p-4"
+      className="relative flex flex-1 items-center justify-center overflow-auto bg-muted p-4"
     >
+      {isLoading && (
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-gray-600" />
+        </div>
+      )}
+
       <div
         ref={imageContainerRef}
         onPointerDown={startDrawing}
@@ -187,40 +201,43 @@ export default function PageImage({
           src={imageUrl}
           alt={`Page ${page}`}
           draggable={false}
-          className="block h-full w-auto border bg-white"
+          onLoad={() => setLoadedUrl(imageUrl)}
+          onError={() => setLoadedUrl(imageUrl)}
+          className={`block h-full w-auto border bg-white ${imageClass}`}
         />
 
-        {details.map((detail) =>
-          detail.boxes.map((box, index) => {
-            if (box.pageId !== currentPageId) {
-              return null;
-            }
+        {!isLoading &&
+          details.map((detail) =>
+            detail.boxes.map((box, index) => {
+              if (box.pageId !== currentPageId) {
+                return null;
+              }
 
-            let selectedNow = false;
-            if (selected !== null) {
-              selectedNow =
-                selected.outputKey === detail.outputKey &&
-                selected.index === index;
-            }
+              let selectedNow = false;
+              if (selected !== null) {
+                selectedNow =
+                  selected.outputKey === detail.outputKey &&
+                  selected.index === index;
+              }
 
-            return (
-              <BoxOverlay
-                key={`${detail.outputKey}-${index}`}
-                outputKey={detail.outputKey}
-                box={box}
-                isHovered={hoveredKey === detail.outputKey}
-                isSelected={selectedNow}
-                isDrawing={isDrawing}
-                label={getBoxName(detail)}
-                onHover={onHover}
-                onDragStart={(mode, event) =>
-                  startDrag(detail.outputKey, index, box.coord, mode, event)
-                }
-                onDelete={() => onDeleteBox(detail.outputKey, index)}
-              />
-            );
-          }),
-        )}
+              return (
+                <BoxOverlay
+                  key={`${detail.outputKey}-${index}`}
+                  outputKey={detail.outputKey}
+                  box={box}
+                  isHovered={hoveredKey === detail.outputKey}
+                  isSelected={selectedNow}
+                  isDrawing={isDrawing}
+                  label={getBoxName(detail)}
+                  onHover={onHover}
+                  onDragStart={(mode, event) =>
+                    startDrag(detail.outputKey, index, box.coord, mode, event)
+                  }
+                  onDelete={() => onDeleteBox(detail.outputKey, index)}
+                />
+              );
+            }),
+          )}
 
         {drawingBox !== null && (
           <div
