@@ -7,6 +7,7 @@ import {
   deletePdfConversion,
   getPdfConfig,
   listPdfConversions,
+  pdfAnnotatedUrl,
 } from "@/app/lib/api/pdf";
 import Pagination from "@/app/components/Pagination";
 import StatusBadge from "@/app/components/StatusBadge";
@@ -179,6 +180,16 @@ export default function PdfListPage() {
                       >
                         View
                       </Link>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={pdf.status !== "COMPLETED"}
+                        onClick={() => {
+                          window.open(pdfAnnotatedUrl(pdf.id), "_blank");
+                        }}
+                      >
+                        Download
+                      </button>
                       <DeleteButton
                         itemName={pdf.originalName}
                         disabled={pdf.status === "PROCESSING"}

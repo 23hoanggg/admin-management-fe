@@ -46,6 +46,9 @@ export default function PdfViewer({
     shownDetails = draft;
   }
 
+  // cot list: an loi da xoa het box (van giu trong draft de save boxes rong)
+  const listDetails = shownDetails.filter((detail) => detail.boxes.length > 0);
+
   let selectedKey: string | null = null;
   if (selected !== null) {
     selectedKey = selected.outputKey;
@@ -213,9 +216,6 @@ export default function PdfViewer({
           >
             Open full size
           </a>
-          <a href={`${imageUrl}?download=true`} className="btn btn-sm">
-            Download
-          </a>
           <button type="button" className="btn btn-sm" onClick={toggleDrawing}>
             {drawButtonText}
           </button>
@@ -282,7 +282,7 @@ export default function PdfViewer({
             )}
 
             <DetailList
-              details={shownDetails}
+              details={listDetails}
               hoveredKey={hoveredKey}
               selectedKey={selectedKey}
               onHover={setHoveredKey}

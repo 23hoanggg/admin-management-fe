@@ -81,7 +81,12 @@ export function pdfPageUrl(id: string, pageNumber: number): string {
   return `${API_URL}/pdf/${id}/pages/${pageNumber}`;
 }
 
-// thumbnail url (anh nho cho cot ben trai)
+// tai pdf
+export function pdfAnnotatedUrl(id: string): string {
+  return `${API_URL}/pdf/${id}/annotated`;
+}
+
+// thumbnail url
 export function pdfThumbUrl(id: string, pageNumber: number): string {
   return `${pdfPageUrl(id, pageNumber)}?thumb=true`;
 }
