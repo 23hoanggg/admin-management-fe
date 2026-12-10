@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type PdfPage,
   pdfPageUrl,
-  pdfThumbUrl,
   saveAddedBoxes,
   updatePdfDetail,
 } from "@/app/lib/api/pdf";
@@ -17,6 +16,7 @@ import {
   updateDetailBoxCoord,
 } from "../utils/details";
 import PageImage from "./PageImage";
+import PageThumbnail from "./PageThumbnail";
 import DetailList from "./DetailList";
 import SaveBar from "./SaveBar";
 
@@ -225,35 +225,21 @@ export default function PdfViewer({
       <div className="flex h-[70vh]">
         {/* thumbnail */}
         <div className="w-28 shrink-0 space-y-3 overflow-y-auto border-r bg-muted p-3">
-          {pages.map((page) => {
-            let borderClass = "";
-            if (page.pageNumber === currentPage) {
-              borderClass = "border-2 border-foreground";
-            }
-
-            return (
-              <button
-                key={page.pageNumber}
-                type="button"
-                onClick={() => goToPage(page.pageNumber)}
-                className="block w-full text-center text-xs"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={pdfThumbUrl(conversionId, page.pageNumber)}
-                  alt={`Page ${page.pageNumber}`}
-                  onError={(event) => {
-                    const img = event.currentTarget;
-                    if (img.dataset.fallback) return;
-                    img.dataset.fallback = "true";
-                    img.src = pdfPageUrl(conversionId, page.pageNumber);
-                  }}
-                  className={`w-full border bg-card ${borderClass}`}
-                />
-                {page.pageNumber}
-              </button>
-            );
-          })}
+          {pages.map((page) => (
+            <button
+              key={page.pageNumber}
+              type="button"
+              onClick={() => goToPage(page.pageNumber)}
+              className="block w-full text-center text-xs"
+            >
+              <PageThumbnail
+                conversionId={conversionId}
+                pageNumber={page.pageNumber}
+                isCurrent={page.pageNumber === currentPage}
+              />
+              {page.pageNumber}
+            </button>
+          ))}
         </div>
 
         <div className="flex min-w-0 flex-1">
