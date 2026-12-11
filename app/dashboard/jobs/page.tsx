@@ -51,7 +51,7 @@ export default function JobsPage() {
       <h1 className="text-lg font-semibold">Jobs</h1>
 
       {/* Tạo job mới */}
-      <form onSubmit={handleSubmit} className="panel flex items-end gap-3 p-4">
+      <form onSubmit={handleSubmit} className="panel flex items-eznd gap-3 p-4">
         <div className="flex-1">
           <label htmlFor="job-name" className="label">
             Name
