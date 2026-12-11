@@ -29,7 +29,7 @@ export default function JobShelvesPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-4">
       <div>
         <Link
           href={`/dashboard/jobs/${id}`}
@@ -40,7 +40,7 @@ export default function JobShelvesPage() {
         <h1 className="text-lg font-semibold">Shelf editor</h1>
       </div>
 
-      <div className="panel h-[calc(100dvh-8rem)] overflow-hidden">
+      <div className="panel min-h-0 flex-1 overflow-hidden">
         <ShelfEditor
           image={image}
           initialItems={data.items}
