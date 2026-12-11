@@ -61,7 +61,6 @@ export default function PageImage({
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [drawingBox, setDrawingBox] = useState<DrawingBoxState | null>(null);
-  // url anh da tai xong, khac imageUrl = dang tai
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const isLoading = loadedUrl !== imageUrl;
 
@@ -180,7 +179,7 @@ export default function PageImage({
   return (
     <div
       onPointerDown={() => onSelect(null)}
-      className="relative flex flex-1 items-center justify-center overflow-auto bg-muted p-4"
+      className="relative flex flex-1 items-center justify-center overflow-auto bg-muted p-2"
     >
       {isLoading && (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">

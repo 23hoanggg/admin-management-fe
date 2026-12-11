@@ -28,9 +28,9 @@ export default function ItemCard({
       onClick={() => onSelect(isSelected ? null : id)}
       className={`p-3 rounded-md border cursor-pointer transition-colors ${
         isSelected
-          ? "bg-green-100 border-green-500 dark:bg-green-500/15"
+          ? "bg-green-100 border-green-500"
           : isHovered
-            ? "bg-green-50 border-green-400 dark:bg-green-500/10"
+            ? "bg-green-50 border-green-400"
             : "border-border hover:border-input"
       }`}
     >
@@ -41,7 +41,7 @@ export default function ItemCard({
         <div className="flex items-center gap-2">
           {canEdit && isSelected && (
             <span className="text-xs font-medium text-muted-foreground border px-1.5 py-0.5 rounded tabular-nums">
-              Editing
+              Editingl
             </span>
           )}
           {canEdit && (

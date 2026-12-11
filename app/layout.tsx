@@ -18,26 +18,12 @@ export const metadata: Metadata = {
   description: "Jobs, shelves and PDF conversion",
 };
 
-// Chạy trước khi trang hiện ra để đặt theme đã lưu (tránh bị nháy màu).
-// Chưa lưu thì theo cài đặt của hệ điều hành.
-const themeScript = `
-  var theme = localStorage.getItem("theme");
-  if (!theme) {
-    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.dataset.theme = theme;
-`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="h-full">
         <Providers>{children}</Providers>
       </body>

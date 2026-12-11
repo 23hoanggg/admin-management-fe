@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import ThemeToggle from "@/app/components/ThemeToggle";
 
 const groups = [
   {
@@ -63,10 +62,6 @@ export default function SidebarSlot() {
           </div>
         ))}
       </nav>
-
-      <div className="border-t p-3">
-        <ThemeToggle />
-      </div>
     </>
   );
 }
