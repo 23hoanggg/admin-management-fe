@@ -20,7 +20,7 @@ export default function PageThumbnail({
     borderClass = "border-2 border-foreground";
   }
 
-  // dang tai: an anh, hien khung xam
+  // loading img
   let imageClass = "block";
   if (isLoading) {
     imageClass = "hidden";

@@ -46,7 +46,7 @@ export default function PdfViewer({
     shownDetails = draft;
   }
 
-  // cot list: an loi da xoa het box (van giu trong draft de save boxes rong)
+  // cot list
   const listDetails = shownDetails.filter((detail) => detail.boxes.length > 0);
 
   let selectedKey: string | null = null;
@@ -98,7 +98,6 @@ export default function PdfViewer({
       boxes: [{ coord, pageId: currentPage - 1 }],
       isAdded: true,
     };
-    console.log("add box: ", newBox);
     setDraft([...shownDetails, newBox]);
     setSelected({ outputKey: newBox.outputKey, index: 0 });
     setIsDrawing(false);

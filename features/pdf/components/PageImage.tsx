@@ -71,7 +71,6 @@ export default function PageImage({
     if (container === null) {
       return null;
     }
-    console.log("pointer position: ", mouseToRatio(event, container));
     return mouseToRatio(event, container);
   }
 
@@ -139,7 +138,6 @@ export default function PageImage({
       let nextCoord: BoxCoord;
       if (dragState.mode === "move") {
         nextCoord = moveBox(dragState.startCoord, dx, dy);
-        console.log(nextCoord);
       } else {
         nextCoord = resizeBox(dragState.startCoord, dragState.mode, dx, dy);
       }
@@ -173,6 +171,7 @@ export default function PageImage({
 
   const currentPageId = page - 1;
 
+  // loading
   let imageClass = "opacity-100 transition-opacity duration-200";
   if (isLoading) {
     imageClass = "opacity-0";
