@@ -182,7 +182,7 @@ export default function PdfViewer({
   }
 
   return (
-    <section className="panel">
+    <section className="panel flex min-h-0 flex-1 flex-col">
       <div className="panel-header">
         <div className="flex items-center gap-2">
           <button
@@ -221,9 +221,9 @@ export default function PdfViewer({
         </div>
       </div>
 
-      <div className="flex h-[70vh]">
+      <div className="flex min-h-0 flex-1">
         {/* thumbnail */}
-        <div className="w-28 shrink-0 space-y-3 overflow-y-auto border-r bg-muted p-3">
+        <div className="w-24 shrink-0 space-y-2 overflow-y-auto border-r bg-muted p-2">
           {pages.map((page) => (
             <button
               key={page.pageNumber}
@@ -256,7 +256,7 @@ export default function PdfViewer({
             onDeleteBox={handleDeleteBox}
           />
 
-          <div className="w-80 shrink-0 space-y-2 overflow-y-auto border-l bg-card p-3 lg:w-96">
+          <div className="w-72 shrink-0 space-y-2 overflow-y-auto border-l bg-card p-2 xl:w-80">
             {hasUnsavedChanges && (
               <SaveBar
                 isSaving={saveMutation.isPending}

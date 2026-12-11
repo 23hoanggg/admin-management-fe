@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* Theme is chosen by <html data-theme="light|dark">, set before paint in app/layout.tsx */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 :root {
   color-scheme: light;
 
@@ -37,42 +34,6 @@
   --input-background: #ffffff;
   --input-foreground: #1b1b1a;
   --placeholder: #9b9b95;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --background: #111112;
-  --foreground: #e6e6e3;
-
-  --card: #18181a;
-  --card-foreground: #e6e6e3;
-
-  --muted: #1f1f22;
-  --muted-foreground: #96968f;
-
-  --secondary: #1f1f22;
-  --secondary-foreground: #d4d4cf;
-
-  --accent: #26262a;
-  --accent-foreground: #f2f2ef;
-
-  --primary: #e6e6e3;
-  --primary-foreground: #18181a;
-
-  --destructive: #f07167;
-  --destructive-foreground: #18181a;
-
-  --success: #5cc28e;
-  --warning: #e0a44a;
-
-  --border: #2a2a2e;
-  --input: #3a3a3f;
-  --ring: #96968f;
-
-  --input-background: #141416;
-  --input-foreground: #e6e6e3;
-  --placeholder: #6b6b66;
 }
 
 @theme inline {

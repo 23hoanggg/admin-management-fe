@@ -69,7 +69,7 @@ export default function PdfDetailPage() {
     pdf.status === "PROCESSING" || pdf.runpodJobStatus === "PROCESSING";
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-full flex-col gap-3">
       <div className="flex items-end justify-between gap-4">
         <div>
           <Link
@@ -90,29 +90,29 @@ export default function PdfDetailPage() {
 
       {/* thong tin file */}
       <section className="panel grid grid-cols-5 divide-x">
-        <div className="px-4 py-3">
+        <div className="px-3 py-1.5">
           <p className="text-xs text-muted-foreground">Status</p>
           <StatusBadge status={pdf.status} />
         </div>
-        <div className="px-4 py-3">
+        <div className="px-3 py-1.5">
           <p className="text-xs text-muted-foreground">Pages</p>
           <p className="text-sm font-medium">
             {formatTotalPages(pdf.totalPages)}
           </p>
         </div>
-        <div className="px-4 py-3">
+        <div className="px-3 py-1.5">
           <p className="text-xs text-muted-foreground">Uploaded</p>
           <p className="text-sm font-medium">
             {new Date(pdf.createdAt).toLocaleString("en-GB")}
           </p>
         </div>
-        <div className="px-4 py-3">
+        <div className="px-3 py-1.5">
           <p className="text-xs text-muted-foreground">Updated</p>
           <p className="text-sm font-medium">
             {new Date(pdf.updatedAt).toLocaleString("en-GB")}
           </p>
         </div>
-        <div className="px-4 py-3">
+        <div className="px-3 py-1.5">
           <p className="text-xs text-muted-foreground">Analysis</p>
           <StatusBadge status={pdf.runpodJobStatus} />
           {pdf.fileOverall && (

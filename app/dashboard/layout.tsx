@@ -29,7 +29,7 @@ export default function DashboardLayout({
         {sidebar}
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-y-auto p-6">
+      <main className="min-w-0 flex-1 overflow-y-auto p-4">
         {isDashboardHome ? (
           <div className="grid h-full min-h-140 grid-cols-[minmax(0,1fr)_minmax(380px,520px)] grid-rows-[minmax(0,1fr)_auto] gap-4">
             <section className="panel min-h-0 overflow-y-auto">
@@ -43,7 +43,7 @@ export default function DashboardLayout({
             <section className="panel">{admin}</section>
           </div>
         ) : (
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className="h-full">{children}</div>
         )}
       </main>
 

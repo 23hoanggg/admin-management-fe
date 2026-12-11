@@ -12,10 +12,10 @@ interface DetailCardProps {
 // dang chon > hover > mac dinh
 function getCardColorClass(isSelected: boolean, isHovered: boolean): string {
   if (isSelected) {
-    return "border-blue-500 bg-blue-50 dark:bg-blue-500/10";
+    return "border-blue-500 bg-blue-50";
   }
   if (isHovered) {
-    return "border-green-400 bg-green-50 dark:bg-green-500/10";
+    return "border-green-400 bg-green-50";
   }
   return "border-border";
 }
