@@ -1,0 +1,11 @@
+{
+  "sidebar": {
+    "title": "Management",
+    "dashboard": "Dashboard",
+    "imageService": "Image service",
+    "jobs": "Jobs",
+    "products": "Products",
+    "pdfService": "PDF service",
+    "pdf": "PDF"
+  }
+}

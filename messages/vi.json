@@ -1,0 +1,11 @@
+{
+  "sidebar": {
+    "title": "Quản lý",
+    "dashboard": "Tổng quan",
+    "imageService": "Dịch vụ ảnh",
+    "jobs": "Công việc",
+    "products": "Sản phẩm",
+    "pdfService": "Dịch vụ PDF",
+    "pdf": "PDF"
+  }
+}
