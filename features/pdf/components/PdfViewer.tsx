@@ -20,6 +20,10 @@ import PageThumbnail from "./PageThumbnail";
 import DetailList from "./DetailList";
 import SaveBar from "./SaveBar";
 
+const MAX_ZOOM = 300;
+const MIN_ZOOM = 50;
+const ZOOM_STEP = 25;
+
 interface PdfViewerProps {
   conversionId: string;
   pages: PdfPage[];
@@ -38,6 +42,19 @@ export default function PdfViewer({
   const [selected, setSelected] = useState<SelectedBox | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<PdfDetail[] | null>(null);
+  const [zoom, setZoom] = useState(100);
+
+  function zoomOut(): void {
+    if (zoom > MIN_ZOOM) {
+      setZoom(zoom - ZOOM_STEP);
+    }
+  }
+
+  function zoomIn(): void {
+    if (zoom < MAX_ZOOM) {
+      setZoom(zoom + ZOOM_STEP);
+    }
+  }
 
   const baseDetails = getEditableDetails(details);
 
@@ -206,6 +223,32 @@ export default function PdfViewer({
           </button>
         </div>
 
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={zoom <= MIN_ZOOM}
+            onClick={zoomOut}
+          >
+            -
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm min-w-14"
+            onClick={() => setZoom(100)}
+          >
+            {zoom}%
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={zoom >= MAX_ZOOM}
+            onClick={zoomIn}
+          >
+            +
+          </button>
+        </div>
+
         <div className="flex gap-2">
           <a
             href={imageUrl}
@@ -254,6 +297,7 @@ export default function PdfViewer({
             isDrawing={isDrawing}
             onAddBox={handleAddBox}
             onDeleteBox={handleDeleteBox}
+            zoom={zoom}
           />
 
           <div className="w-72 shrink-0 space-y-2 overflow-y-auto border-l bg-card p-2 xl:w-80">

@@ -16,6 +16,7 @@ import {
   resizeBox,
 } from "../utils/geometry";
 import { getBoxName } from "../utils/details";
+import { useDragToScroll } from "../hooks/useDragToScroll";
 import BoxOverlay from "./BoxOverlay";
 
 interface PageImageProps {
@@ -30,6 +31,7 @@ interface PageImageProps {
   isDrawing: boolean;
   onAddBox: (coord: BoxCoord) => void;
   onDeleteBox: (outputKey: string, index: number) => void;
+  zoom: number;
 }
 
 interface DragState {
@@ -57,12 +59,17 @@ export default function PageImage({
   isDrawing,
   onAddBox,
   onDeleteBox,
+  zoom,
 }: PageImageProps) {
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [drawingBox, setDrawingBox] = useState<DrawingBoxState | null>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [aspectRatio, setAspectRatio] = useState<number>();
   const isLoading = loadedUrl !== imageUrl;
+
+  const canPan = !isDrawing && zoom > 100;
+  const pan = useDragToScroll(canPan);
 
   // chuot -> ti le tren anh
   function getPointerPosition(event: PointerEvent): Point | null {
@@ -178,8 +185,15 @@ export default function PageImage({
 
   return (
     <div
-      onPointerDown={() => onSelect(null)}
-      className="relative flex flex-1 items-center justify-center overflow-auto bg-muted p-2"
+      onPointerDown={(event) => {
+        onSelect(null);
+        pan.onPointerDown(event);
+      }}
+      // mouse handle move
+      onPointerMove={pan.onPointerMove}
+      onPointerUp={pan.onPointerUp}
+      onPointerLeave={pan.onPointerLeave}
+      className="relative flex flex-1 overflow-auto bg-muted p-2"
     >
       {isLoading && (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
@@ -193,15 +207,20 @@ export default function PageImage({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
-        className={`relative h-full touch-none select-none ${containerCursorClass}`}
+        style={{ height: `${zoom}%`, aspectRatio }}
+        className={`relative m-auto shrink-0 touch-none select-none ${containerCursorClass}`}
       >
         <img
           src={imageUrl}
           alt={`Page ${page}`}
           draggable={false}
-          onLoad={() => setLoadedUrl(imageUrl)}
+          onLoad={(event) => {
+            const img = event.currentTarget;
+            setAspectRatio(img.naturalWidth / img.naturalHeight);
+            setLoadedUrl(imageUrl);
+          }}
           onError={() => setLoadedUrl(imageUrl)}
-          className={`block h-full w-auto border bg-white ${imageClass}`}
+          className={`block h-full w-full max-w-none border bg-white ${imageClass}`}
         />
 
         {!isLoading &&
