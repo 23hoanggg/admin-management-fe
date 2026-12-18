@@ -1,25 +1,46 @@
 import { type PointerEvent, useRef } from "react";
 
-export function useDragToScroll(enabled: boolean) {
-  const isDragging = useRef(false);
-  const lastMouse = useRef({ x: 0, y: 0 });
+interface DragStart {
+  mouseX: number;
+  mouseY: number;
+  scrollLeft: number;
+  scrollTop: number;
+}
 
+// drag zoom (> 100%)
+export function useDragToScroll(enabled: boolean) {
+  const dragStart = useRef<DragStart | null>(null);
+
+  // mouse pos start
   function onPointerDown(event: PointerEvent<HTMLDivElement>): void {
     if (!enabled) return;
-    isDragging.current = true;
-    lastMouse.current = { x: event.clientX, y: event.clientY };
-    console.log("last mouse: ", lastMouse.current);
+    dragStart.current = {
+      mouseX: event.clientX,
+      mouseY: event.clientY,
+      scrollLeft: event.currentTarget.scrollLeft,
+      scrollTop: event.currentTarget.scrollTop,
+    };
+    console.log("Drag start: ", dragStart.current);
   }
 
+  // khoang cach keo
   function onPointerMove(event: PointerEvent<HTMLDivElement>): void {
-    if (!isDragging.current) return;
-    event.currentTarget.scrollLeft -= event.clientX - lastMouse.current.x;
-    event.currentTarget.scrollTop -= event.clientY - lastMouse.current.y;
-    lastMouse.current = { x: event.clientX, y: event.clientY };
+    const start = dragStart.current;
+    if (start === null) return;
+
+    const dx = event.clientX - start.mouseX;
+    const dy = event.clientY - start.mouseY;
+
+    event.currentTarget.scrollLeft = start.scrollLeft - dx;
+    event.currentTarget.scrollTop = start.scrollTop - dy;
+    console.log("dx: ", dx);
+    console.log("dy: ", dy);
+    console.log("event target scroll left : ", event.currentTarget.scrollLeft);
+    console.log("event target scroll top : ", event.currentTarget.scrollTop);
   }
 
   function stopDrag(): void {
-    isDragging.current = false;
+    dragStart.current = null;
   }
 
   return {

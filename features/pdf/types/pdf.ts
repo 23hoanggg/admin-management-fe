@@ -24,6 +24,8 @@ export type ResizeCorner =
 
 export type DragMode = "move" | ResizeCorner;
 
+export type ViewerMode = "view" | "draw" | "magnify";
+
 export interface Point {
   x: number;
   y: number;

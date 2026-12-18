@@ -15,15 +15,15 @@ interface BoxOverlayProps {
   box: PdfBox;
   isHovered: boolean;
   isSelected: boolean;
-  isDrawing: boolean;
+  editable: boolean;
   label: string;
-  onHover: (key: string | null) => void;
-  onDragStart: (mode: DragMode, event: PointerEvent) => void;
-  onDelete: () => void;
+  onHover?: (key: string | null) => void;
+  onDragStart?: (mode: DragMode, event: PointerEvent) => void;
+  onDelete?: () => void;
 }
 
-// slected > hover > default
-function getBoxStateClass(isSelected: boolean, isHovered: boolean): string {
+//color:  selected > hover > defautl
+function getBoxColorClass(isSelected: boolean, isHovered: boolean): string {
   if (isSelected) {
     return "z-20 border-blue-500 bg-blue-500/25";
   }
@@ -38,31 +38,42 @@ export default function BoxOverlay({
   box,
   isHovered,
   isSelected,
-  isDrawing,
+  editable,
   label,
   onHover,
   onDragStart,
   onDelete,
 }: BoxOverlayProps) {
-  const stateClass = getBoxStateClass(isSelected, isHovered);
+  const colorClass = getBoxColorClass(isSelected, isHovered);
 
-  let interactionClass = "cursor-move";
-  if (isDrawing) {
-    interactionClass = "pointer-events-none";
+  // view = drawbox + lens
+  if (!editable) {
+    return (
+      <div
+        className={`pointer-events-none absolute border-2 ${colorClass}`}
+        style={boxToStyle(box.coord)}
+      >
+        {label !== "" && (
+          <span className="pointer-events-none absolute bottom-full left-0 bg-black px-1 text-xs font-bold text-white">
+            {label}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  // edit mode
+  function handleMoveStart(event: PointerEvent): void {
+    event.stopPropagation();
+    onDragStart?.("move", event);
   }
 
   return (
     <div
-      onMouseEnter={() => onHover(outputKey)}
-      onMouseLeave={() => onHover(null)}
-      onPointerDown={(event) => {
-        if (isDrawing) {
-          return;
-        }
-        event.stopPropagation();
-        onDragStart("move", event);
-      }}
-      className={`absolute border-2 ${interactionClass} ${stateClass}`}
+      onMouseEnter={() => onHover?.(outputKey)}
+      onMouseLeave={() => onHover?.(null)}
+      onPointerDown={handleMoveStart}
+      className={`absolute cursor-move border-2 ${colorClass}`}
       style={boxToStyle(box.coord)}
     >
       {label !== "" && (
@@ -71,8 +82,7 @@ export default function BoxOverlay({
         </span>
       )}
 
-      {/* delete button */}
-      {isSelected && !isDrawing && (
+      {isSelected && (
         <button
           type="button"
           onPointerDown={(event) => event.stopPropagation()}
@@ -84,12 +94,11 @@ export default function BoxOverlay({
       )}
 
       {isSelected &&
-        !isDrawing &&
         RESIZE_CORNERS.map((corner) => (
           <ResizeHandle
             key={corner}
             corner={corner}
-            onDragStart={(event) => onDragStart(corner, event)}
+            onDragStart={(event) => onDragStart?.(corner, event)}
           />
         ))}
     </div>
