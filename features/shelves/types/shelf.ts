@@ -7,13 +7,12 @@ export type Point = {
 
 export type Polygon = [Point, Point, Point, Point];
 
-// Giống message EditorItem trong proto/image.proto
 export interface ShelfItem {
   id: string;
   name: string;
   shelfDigit: string;
   bbox: BoundingBox;
-  polygon: Polygon | []; // [] = chưa vẽ polygon
+  polygon: Polygon | [];
 }
 
 export interface ImageInfo {
