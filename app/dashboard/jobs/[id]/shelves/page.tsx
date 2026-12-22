@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ShelfEditor } from "@/features/shelves";
-import { getJobEditor } from "@/app/lib/api/jobs";
+import { getJobEditor, jobEditorImageUrl } from "@/app/lib/api/jobs";
 import { authClient } from "@/app/lib/auth-client";
 
 export default function JobShelvesPage() {
   const { id } = useParams<{ id: string }>();
   const { data: session } = authClient.useSession();
-  const isAdmin = session?.user?.role === "admin"; // chỉ admin được sửa
+  const isAdmin = session?.user?.role === "admin";
 
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["jobs", id, "editor"],
@@ -23,7 +23,7 @@ export default function JobShelvesPage() {
     return <p className="text-sm text-destructive">{error.message}</p>;
 
   const image = {
-    src: `/api/images/${data.image.storageKey}`,
+    src: jobEditorImageUrl(id),
     width: data.image.width,
     height: data.image.height,
   };

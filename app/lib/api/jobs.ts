@@ -86,6 +86,10 @@ export async function getJobEditor(id: string): Promise<EditorData> {
   return response.json() as Promise<EditorData>;
 }
 
+export function jobEditorImageUrl(id: string): string {
+  return `${API_URL}/jobs/${encodeURIComponent(id)}/editor/image`;
+}
+
 export interface UpdateItemInput {
   name?: string;
   shelfDigit?: string;
