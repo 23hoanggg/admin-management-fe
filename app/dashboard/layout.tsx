@@ -1,32 +1,22 @@
 import type { ReactNode } from "react";
 import { verifySession } from "@/app/lib/dal";
-import DashboardShell from "./DashboardShell";
+import Sidebar from "./_components/Sidebar";
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  sidebar: ReactNode;
-  activity: ReactNode;
-  user: ReactNode;
-  admin: ReactNode;
 }
 
 export default async function DashboardLayout({
   children,
-  sidebar,
-  activity,
-  user,
-  admin,
 }: DashboardLayoutProps) {
   await verifySession();
 
   return (
-    <DashboardShell
-      sidebar={sidebar}
-      activity={activity}
-      user={user}
-      admin={admin}
-    >
-      {children}
-    </DashboardShell>
+    <div className="flex h-dvh overflow-hidden">
+      <aside className="flex w-56 shrink-0 flex-col border-r bg-card">
+        <Sidebar />
+      </aside>
+      <main className="min-w-0 flex-1 overflow-y-auto p-4">{children}</main>
+    </div>
   );
 }
