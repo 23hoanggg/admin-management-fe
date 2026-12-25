@@ -42,6 +42,7 @@ export default function JobShelvesPage() {
 
       <div className="panel min-h-0 flex-1 overflow-hidden">
         <ShelfEditor
+          key={id}
           image={image}
           initialItems={data.items}
           jobId={id}

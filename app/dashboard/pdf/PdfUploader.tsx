@@ -16,6 +16,12 @@ function validateSelectedFiles(files: File[], config: PdfConfig): string {
 
   const maxSizeBytes = config.maxFileSizeMb * 1024 * 1024;
   for (const file of files) {
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      return `${file.name} is not a PDF file.`;
+    }
     if (file.size > maxSizeBytes) {
       return `${file.name} is larger than ${config.maxFileSizeMb} MB.`;
     }
@@ -38,18 +44,17 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
   });
 
   function addFiles(fileList: FileList | null): void {
-    if (fileList === null) {
+    if (fileList === null || uploadMutation.isPending) {
       return;
     }
-    setFiles([...files, ...Array.from(fileList)]);
+    setFiles((prev) => [...prev, ...Array.from(fileList)]);
     setMessage("");
   }
 
   function removeFileAt(indexToRemove: number): void {
-    const remainingFiles = files.filter(
-      (_file, currentIndex) => currentIndex !== indexToRemove,
+    setFiles((prev) =>
+      prev.filter((_file, currentIndex) => currentIndex !== indexToRemove),
     );
-    setFiles(remainingFiles);
   }
 
   const validationError = validateSelectedFiles(files, config);
@@ -82,6 +87,7 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
             type="file"
             accept="application/pdf"
             multiple
+            disabled={uploadMutation.isPending}
             className="hidden"
             onChange={(event) => {
               addFiles(event.target.files);
@@ -103,6 +109,7 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
                   <button
                     type="button"
                     className="btn btn-sm"
+                    disabled={uploadMutation.isPending}
                     onClick={() => removeFileAt(index)}
                   >
                     Remove
@@ -125,7 +132,12 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
 
         {files.length > 0 && (
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn" onClick={() => setFiles([])}>
+            <button
+              type="button"
+              className="btn"
+              disabled={uploadMutation.isPending}
+              onClick={() => setFiles([])}
+            >
               Clear
             </button>
             <button

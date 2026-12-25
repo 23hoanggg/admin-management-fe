@@ -13,17 +13,33 @@ export default function PageThumbnail({
   pageNumber,
   isCurrent,
 }: PageThumbnailProps) {
-  const [isLoading, setIsLoading] = useState(true);
+  const thumbUrl = pdfThumbUrl(conversionId, pageNumber);
+
+  // Theo doi trang thai theo URL de tu reset khi doi file/trang va hien fallback khi loi
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  const hasError = failedUrl === thumbUrl;
+  const isLoading = loadedUrl !== thumbUrl && !hasError;
 
   let borderClass = "";
   if (isCurrent) {
     borderClass = "border-2 border-foreground";
   }
 
-  // loading img
   let imageClass = "block";
   if (isLoading) {
     imageClass = "hidden";
+  }
+
+  if (hasError) {
+    return (
+      <div
+        className={`flex aspect-3/4 w-full items-center justify-center border bg-muted text-[10px] text-muted-foreground ${borderClass}`}
+      >
+        Error
+      </div>
+    );
   }
 
   return (
@@ -34,10 +50,10 @@ export default function PageThumbnail({
         />
       )}
       <img
-        src={pdfThumbUrl(conversionId, pageNumber)}
+        src={thumbUrl}
         alt={`Page ${pageNumber}`}
-        onLoad={() => setIsLoading(false)}
-        onError={() => setIsLoading(false)}
+        onLoad={() => setLoadedUrl(thumbUrl)}
+        onError={() => setFailedUrl(thumbUrl)}
         className={`w-full border bg-card ${borderClass} ${imageClass}`}
       />
     </>

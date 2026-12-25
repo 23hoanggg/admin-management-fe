@@ -27,11 +27,9 @@ export default function MagnifierLens({
     mouseX: 0,
     mouseY: 0,
   });
-  // console.log(position);
 
   const handleMouseEnter = (e: MouseEvent<HTMLDivElement>) => {
     const { width, height } = e.currentTarget.getBoundingClientRect();
-    // console.log("height-width: ", height, width);
     setImageSize({ width, height });
     setZoomable(true);
     updatePosition(e);
@@ -46,11 +44,14 @@ export default function MagnifierLens({
   };
 
   const updatePosition = (e: MouseEvent<HTMLDivElement>) => {
-    const { left, top } = e.currentTarget.getBoundingClientRect();
-    console.log(left, top);
+    const { left, top, width, height } =
+      e.currentTarget.getBoundingClientRect();
+    if (width !== imageSize.width || height !== imageSize.height) {
+      setImageSize({ width, height });
+    }
+
     const x = e.clientX - left;
     const y = e.clientY - top;
-    // console.log(x, y);
 
     setPosition({
       x: -x * ZOOM_LEVEL + MAGNIFIER_SIZE / 2,

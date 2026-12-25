@@ -3,11 +3,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ShelfItem, Polygon, PolygonDraft } from "../types/shelf";
 import { bboxToPolygon } from "../utils/geometry";
 import { getMatchedIds } from "../utils/search";
-import { updateJobItem, UpdateItemInput } from "@/app/lib/api/jobs";
+import {
+  type EditorData,
+  updateJobItem,
+  type UpdateItemInput,
+} from "@/app/lib/api/jobs";
 
-export function useShelfEditor(jobId: string, initialItems: ShelfItem[]) {
+export function useShelfEditor(jobId: string, items: ShelfItem[]) {
   const queryClient = useQueryClient();
-  const [items, setItems] = useState<ShelfItem[]>(initialItems);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<PolygonDraft | null>(null);
@@ -20,11 +23,20 @@ export function useShelfEditor(jobId: string, initialItems: ShelfItem[]) {
     mutationFn: ({ id, input }: { id: string; input: UpdateItemInput }) =>
       updateJobItem(jobId, id, input),
     onSuccess: (saved) => {
-      setItems((prev) =>
-        prev.map((item) =>
-          item.id === saved.id ? saved : item,
-        ),
-      );
+      queryClient.setQueryData<EditorData>(["jobs", jobId, "editor"], (old) => {
+        if (!old) {
+          return old;
+        }
+
+        const updatedItems = old.items.map((item) => {
+          if (item.id === saved.id) {
+            return saved;
+          }
+          return item;
+        });
+
+        return { ...old, items: updatedItems };
+      });
       queryClient.invalidateQueries({ queryKey: ["jobs", jobId, "editor"] });
     },
   });
@@ -38,7 +50,8 @@ export function useShelfEditor(jobId: string, initialItems: ShelfItem[]) {
     const item = items.find((i) => i.id === id);
     if (!item) return;
 
-    const points: Polygon = item.polygon.length === 4 ? item.polygon : bboxToPolygon(item.bbox);
+    const points: Polygon =
+      item.polygon.length === 4 ? item.polygon : bboxToPolygon(item.bbox);
     setSelectedId(id);
     setDraft({ itemId: id, points });
   };
@@ -89,6 +102,7 @@ export function useShelfEditor(jobId: string, initialItems: ShelfItem[]) {
     infoItem,
     isSaving: mutation.isPending,
     saveError: mutation.isError ? mutation.error.message : null,
+    clearSaveError: () => mutation.reset(),
     setHoveredId,
     setQuery,
     setInfoId,

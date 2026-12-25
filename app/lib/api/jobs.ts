@@ -43,39 +43,37 @@ export interface Shelf {
   updatedAt: string;
 }
 
-const JSON_HEADERS = { "Content-Type": "application/json" };
-
 // --- Jobs ---
 
 export async function listJobs(): Promise<Job[]> {
-  const res = await apiFetch("/jobs");
-  return res.json();
+  const response = await apiFetch("/jobs");
+  return response.json();
 }
 
 export async function getJob(id: string): Promise<Job> {
-  const res = await apiFetch(`/jobs/${encodeURIComponent(id)}`);
-  return res.json();
+  const response = await apiFetch(`/jobs/${encodeURIComponent(id)}`);
+  return response.json();
 }
 
 export async function createJob(input: CreateJobInput): Promise<Job> {
-  const res = await apiFetch("/jobs", {
+  const response = await apiFetch("/jobs", {
     method: "POST",
-    headers: JSON_HEADERS,
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  return res.json();
+  return response.json();
 }
 
 export async function updateJob(
   id: string,
   input: { name: string; description: string },
 ): Promise<Job> {
-  const res = await apiFetch(`/jobs/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/jobs/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    headers: JSON_HEADERS,
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  return res.json();
+  return response.json();
 }
 
 export async function deleteJob(id: string): Promise<void> {
@@ -85,8 +83,8 @@ export async function deleteJob(id: string): Promise<void> {
 // --- Shelf Editor ---
 
 export async function getJobEditor(id: string): Promise<EditorData> {
-  const res = await apiFetch(`/jobs/${encodeURIComponent(id)}/editor`);
-  return res.json();
+  const response = await apiFetch(`/jobs/${encodeURIComponent(id)}/editor`);
+  return response.json();
 }
 
 export function jobEditorImageUrl(id: string): string {
@@ -98,23 +96,33 @@ export async function updateJobItem(
   itemId: string,
   input: UpdateItemInput,
 ): Promise<ShelfItem> {
-  const res = await apiFetch(
-    `/jobs/${encodeURIComponent(jobId)}/items/${encodeURIComponent(itemId)}`,
-    { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(input) },
+  const encodedJobId = encodeURIComponent(jobId);
+  const encodedItemId = encodeURIComponent(itemId);
+
+  const response = await apiFetch(
+    `/jobs/${encodedJobId}/items/${encodedItemId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
   );
-  return res.json();
+  return response.json();
 }
 
 // --- Shelves ---
 
 function shelfPath(jobId: string, shelfId?: string): string {
   const base = `/jobs/${encodeURIComponent(jobId)}/shelves`;
-  return shelfId ? `${base}/${encodeURIComponent(shelfId)}` : base;
+  if (shelfId) {
+    return `${base}/${encodeURIComponent(shelfId)}`;
+  }
+  return base;
 }
 
 export async function listShelves(jobId: string): Promise<Shelf[]> {
-  const res = await apiFetch(shelfPath(jobId));
-  return res.json();
+  const response = await apiFetch(shelfPath(jobId));
+  return response.json();
 }
 
 export async function updateShelf(
@@ -122,12 +130,12 @@ export async function updateShelf(
   shelfId: string,
   name: string,
 ): Promise<Shelf> {
-  const res = await apiFetch(shelfPath(jobId, shelfId), {
+  const response = await apiFetch(shelfPath(jobId, shelfId), {
     method: "PATCH",
-    headers: JSON_HEADERS,
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name }),
   });
-  return res.json();
+  return response.json();
 }
 
 export async function deleteShelf(

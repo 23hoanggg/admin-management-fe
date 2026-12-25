@@ -18,13 +18,15 @@ export function boxToStyle(coord: BoxCoord): CSSProperties {
   };
 }
 
-// get ti le chuot %
 export function mouseToRatio(
   event: { clientX: number; clientY: number },
   imageElement: HTMLElement,
 ): Point {
   const rect = imageElement.getBoundingClientRect();
-  // console.log("rect: ", rect);
+  if (rect.width === 0 || rect.height === 0) {
+    return { x: 0, y: 0 };
+  }
+
   return {
     x: (event.clientX - rect.left) / rect.width,
     y: (event.clientY - rect.top) / rect.height,

@@ -1,7 +1,13 @@
 import type { BoxCoord, PdfDetail } from "../types/pdf";
 
 export function createBoxKey(): string {
-  return crypto.randomUUID().slice(0, 6);
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID().slice(0, 8);
+  }
+  return Math.random().toString(36).slice(2, 10);
 }
 
 // list detail items

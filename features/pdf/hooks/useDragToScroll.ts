@@ -20,7 +20,6 @@ export function useDragToScroll(enabled: boolean) {
       scrollLeft: event.currentTarget.scrollLeft,
       scrollTop: event.currentTarget.scrollTop,
     };
-    console.log("Drag start: ", dragStart.current);
   }
 
   // khoang cach keo
@@ -33,10 +32,6 @@ export function useDragToScroll(enabled: boolean) {
 
     event.currentTarget.scrollLeft = start.scrollLeft - dx;
     event.currentTarget.scrollTop = start.scrollTop - dy;
-    console.log("dx: ", dx);
-    console.log("dy: ", dy);
-    console.log("event target scroll left : ", event.currentTarget.scrollLeft);
-    console.log("event target scroll top : ", event.currentTarget.scrollTop);
   }
 
   function stopDrag(): void {

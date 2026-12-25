@@ -31,10 +31,11 @@ export default function PdfListPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
-  const { data: config } = useQuery({
+  const configQuery = useQuery({
     queryKey: ["pdf", "config"],
     queryFn: getPdfConfig,
   });
+  const config = configQuery.data;
 
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["pdf", "list", page, status, search],
@@ -77,6 +78,12 @@ export default function PdfListPage() {
       <div>
         <h1 className="text-lg font-semibold">PDF to images</h1>
       </div>
+
+      {configQuery.isError && (
+        <p className="text-sm text-destructive">
+          Could not load upload config: {configQuery.error.message}
+        </p>
+      )}
 
       {config && (
         <PdfUploader
@@ -185,7 +192,11 @@ export default function PdfListPage() {
                         className="btn btn-sm"
                         disabled={pdf.status !== "COMPLETED"}
                         onClick={() => {
-                          window.open(pdfAnnotatedUrl(pdf.id), "_blank");
+                          window.open(
+                            pdfAnnotatedUrl(pdf.id),
+                            "_blank",
+                            "noopener,noreferrer",
+                          );
                         }}
                       >
                         Download

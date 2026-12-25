@@ -19,26 +19,37 @@ export interface ServerSession {
 }
 
 export const verifySession = cache(async (): Promise<ServerSession> => {
-  const cookie = (await cookies()).toString();
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
 
-  if (!cookie) redirect("/login");
+  if (cookieHeader === "") {
+    redirect("/login");
+  }
 
   let session: ServerSession | null = null;
 
   try {
     const response = await fetch(`${API_URL}/api/auth/get-session`, {
-      headers: { cookie },
+      headers: { cookie: cookieHeader },
       cache: "no-store",
     });
 
     if (response.ok) {
-      session = await response.json();
+      const body = await response.json();
+      if (
+        body &&
+        typeof body === "object" &&
+        typeof body.user?.id === "string" &&
+        typeof body.session?.id === "string"
+      ) {
+        session = body;
+      }
     }
   } catch {
     session = null;
   }
 
-  if (!session?.user?.id || !session?.session?.id) {
+  if (session === null) {
     redirect("/login");
   }
 

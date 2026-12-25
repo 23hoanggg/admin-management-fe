@@ -141,7 +141,6 @@ export function useBoxInteraction({
   function onPointerCancel(): void {
     setDrawingBox(null);
     setDragState(null);
-    console.log("pointer cancel");
   }
 
   // preview box

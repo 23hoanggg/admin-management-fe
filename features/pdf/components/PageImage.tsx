@@ -17,6 +17,7 @@ interface PageImageProps {
   page: number;
   zoom: number;
   mode: ViewerMode;
+  isSaving: boolean;
   details: PdfDetail[];
   hoveredKey: string | null;
   selected: SelectedBox | null;
@@ -32,6 +33,7 @@ export default function PageImage({
   page,
   zoom,
   mode,
+  isSaving,
   details,
   hoveredKey,
   selected,
@@ -43,12 +45,14 @@ export default function PageImage({
 }: PageImageProps) {
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [aspectRatio, setAspectRatio] = useState<number>();
-  const isLoading = loadedUrl !== imageUrl;
+  const hasError = failedUrl === imageUrl;
+  const isLoading = loadedUrl !== imageUrl && !hasError;
 
-  const isDrawing = mode === "draw";
+  const isDrawing = mode === "draw" && !isSaving;
   const isMagnifying = mode === "magnify";
-  const canEditBoxes = mode === "view";
+  const canEditBoxes = mode === "view" && !isSaving;
   const canDragScroll = mode === "view" && zoom > 100;
 
   const dragScroll = useDragToScroll(canDragScroll);
@@ -78,6 +82,12 @@ export default function PageImage({
         </div>
       )}
 
+      {hasError && (
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+          <p className="text-sm text-destructive">Failed to load page image.</p>
+        </div>
+      )}
+
       {/* pdf img */}
       <div
         ref={imageContainerRef}
@@ -96,19 +106,18 @@ export default function PageImage({
           draggable={false}
           onLoad={(event) => {
             const img = event.currentTarget;
-            console.log(img);
             setAspectRatio(img.naturalWidth / img.naturalHeight);
             setLoadedUrl(imageUrl);
           }}
-          onError={() => setLoadedUrl(imageUrl)}
+          onError={() => setFailedUrl(imageUrl)}
           className={`block h-full w-full max-w-none border bg-white ${
-            isLoading
+            isLoading || hasError
               ? "opacity-0"
               : "opacity-100 transition-opacity duration-200"
           }`}
         />
 
-        {!isLoading && (
+        {!isLoading && !hasError && (
           <BoxLayer
             details={details}
             page={page}
@@ -129,7 +138,7 @@ export default function PageImage({
         )}
 
         {/* magnify = zoom lens) */}
-        {!isLoading && isMagnifying && (
+        {!isLoading && !hasError && isMagnifying && (
           <MagnifierLens
             imageUrl={imageUrl}
             details={details}

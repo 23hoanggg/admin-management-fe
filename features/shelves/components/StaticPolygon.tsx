@@ -19,6 +19,8 @@ export default function StaticPolygon({
   onHover,
   onSelect,
 }: StaticPolygonProps) {
+  if (points.length === 0) return null;
+
   const pointsString = points.map((p) => `${p.x},${p.y}`).join(" ");
 
   const strokeColor = isHovered ? "#00FF7F" : isMatched ? "#2C2CFF" : "#ef4444";

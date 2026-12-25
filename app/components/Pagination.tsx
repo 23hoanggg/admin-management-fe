@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect } from "react";
+
 interface PaginationProps {
   page: number;
   pageSize: number;
@@ -12,27 +16,34 @@ export default function Pagination({
   onPageChange,
 }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    if (page > totalPages) {
+      onPageChange(totalPages);
+    }
+  }, [page, totalPages, onPageChange]);
 
   return (
     <div className="flex items-center justify-between border-t px-4 py-2.5 text-xs text-muted-foreground">
       <span>
-        Page {page} of {totalPages} · {total} items
+        Page {safePage} of {totalPages} · {total} items
       </span>
 
       <div className="flex gap-2">
         <button
           type="button"
           className="btn btn-sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(safePage - 1)}
         >
           Previous
         </button>
         <button
           type="button"
           className="btn btn-sm"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(safePage + 1)}
         >
           Next
         </button>

@@ -52,7 +52,10 @@ export default function PdfDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deletePdfConversion(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pdf"] });
+      queryClient.removeQueries({ queryKey: ["pdf", "detail", id] });
+      queryClient.invalidateQueries({ queryKey: ["pdf", "list"] });
+      queryClient.invalidateQueries({ queryKey: ["pdf", "recent"] });
+      queryClient.invalidateQueries({ queryKey: ["pdf", "count"] });
       router.push("/dashboard/pdf");
     },
   });

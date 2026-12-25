@@ -16,13 +16,39 @@ export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  async function runSignIn(
-    action: () => Promise<{ error: { message?: string } | null }>,
-  ) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+
+    const result = loginSchema.safeParse({ username, password });
+    if (!result.success) {
+      setErrorMessage(result.error.issues[0].message);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const { error } = await authClient.signIn.username(result.data);
+      if (error) {
+        setErrorMessage(error.message ?? "Sign in failed.");
+        return;
+      }
+
+      // Xoa cache phien cu roi chuyen sang dashboard bang Next.js router (khong reload)
+      queryClient.clear();
+      router.replace("/dashboard");
+    } catch {
+      setErrorMessage("Could not connect to server. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleGuestLogin() {
     setErrorMessage("");
     setIsLoading(true);
     try {
-      const { error } = await action();
+      const { error } = await authClient.signIn.anonymous();
       if (error) {
         setErrorMessage(error.message ?? "Sign in failed.");
         return;
@@ -35,22 +61,6 @@ export default function LoginForm() {
     } finally {
       setIsLoading(false);
     }
-  }
-
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const result = loginSchema.safeParse({ username, password });
-    if (!result.success) {
-      setErrorMessage(result.error.issues[0].message);
-      return;
-    }
-
-    await runSignIn(() => authClient.signIn.username(result.data));
-  }
-
-  function handleGuestLogin() {
-    runSignIn(() => authClient.signIn.anonymous());
   }
 
   return (

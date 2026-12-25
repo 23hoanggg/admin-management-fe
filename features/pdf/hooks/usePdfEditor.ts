@@ -88,6 +88,7 @@ export function usePdfEditor(
     index: number,
     coord: BoxCoord,
   ): void {
+    if (saveMutation.isPending) return;
     const nextDetails = updateDetailBoxCoord(
       shownDetails,
       outputKey,
@@ -99,6 +100,7 @@ export function usePdfEditor(
 
   // add box fn
   function handleAddBox(coord: BoxCoord): void {
+    if (saveMutation.isPending) return;
     const newBox: PdfDetail = {
       outputKey: createBoxKey(),
       overall: "NG",
@@ -113,6 +115,7 @@ export function usePdfEditor(
 
   // delete box fn
   function handleDeleteBox(outputKey: string, index: number): void {
+    if (saveMutation.isPending) return;
     const remaining = removeDetailBox(shownDetails, outputKey, index);
     setDraft(remaining);
     setSelected(null);
@@ -143,20 +146,38 @@ export function usePdfEditor(
     setSelected({ outputKey, index: 0 });
   }
 
-  // click save
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (draft === null) {
         return;
       }
 
+      const requests: Promise<void>[] = [];
+
       const runpodDetails = draft.filter((detail) => !detail.isAdded);
       for (const detail of runpodDetails) {
-        await updatePdfDetail(conversionId, detail.outputKey, detail.boxes);
+        const original = baseDetails.find(
+          (item) => !item.isAdded && item.outputKey === detail.outputKey,
+        );
+        if (JSON.stringify(detail.boxes) !== JSON.stringify(original?.boxes)) {
+          requests.push(
+            updatePdfDetail(conversionId, detail.outputKey, detail.boxes),
+          );
+        }
       }
 
       const addedBoxes = draft.filter((detail) => detail.isAdded);
-      await saveAddedBoxes(conversionId, addedBoxes);
+      const originalAdded = baseDetails.filter((detail) => detail.isAdded);
+      if (JSON.stringify(addedBoxes) !== JSON.stringify(originalAdded)) {
+        requests.push(saveAddedBoxes(conversionId, addedBoxes));
+      }
+
+      const results = await Promise.allSettled(requests);
+      for (const result of results) {
+        if (result.status === "rejected") {
+          throw result.reason;
+        }
+      }
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -164,6 +185,11 @@ export function usePdfEditor(
       });
       setDraft(null);
       setSelected(null);
+    },
+    onError: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["pdf", "detail", conversionId],
+      });
     },
   });
 

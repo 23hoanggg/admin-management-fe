@@ -32,7 +32,8 @@ export default function JobDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deleteJob(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      queryClient.removeQueries({ queryKey: ["jobs", id] });
+      queryClient.invalidateQueries({ queryKey: ["jobs"], exact: true });
       router.push("/dashboard/jobs");
     },
   });

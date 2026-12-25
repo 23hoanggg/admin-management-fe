@@ -52,18 +52,20 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
       return true;
     },
 
-    onSuccess: (updated) => {
-      if (updated) {
-        queryClient.invalidateQueries({
-          queryKey: ["users"],
-        });
-      }
-
+    onSuccess: () => {
       onClose();
     },
 
     onError: (error: Error) => {
       setErrorMessage(error.message);
+    },
+
+    // Chay o onSettled de dong bo lai danh sach user ngay ca khi buoc 1 (updateUser) xong nhung buoc 2 (doi mat khau) loi
+    onSettled: (updated) => {
+      if (updated === false) return;
+      queryClient.invalidateQueries({
+        queryKey: ["users"],
+      });
     },
   });
 

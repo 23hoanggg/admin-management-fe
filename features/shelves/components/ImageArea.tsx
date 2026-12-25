@@ -61,15 +61,20 @@ export default function ImageArea({
     return { x: transformed.x, y: transformed.y };
   };
 
-  const editingId = draft ? selectedId : null;
+  // Chi an polygon tinh va lam mo cac ke khac khi that su co draft de ve EditablePolygon
+  let editingId: string | null = null;
+  if (draft !== null) {
+    editingId = selectedId;
+  }
 
   const unselectedItems = items.filter(
     (item) => item.id && item.id !== editingId,
   );
 
-  const selectedItem = editingId
-    ? items.find((item) => item.id === editingId)
-    : undefined;
+  let selectedItem: ShelfItem | undefined = undefined;
+  if (editingId !== null) {
+    selectedItem = items.find((item) => item.id === editingId);
+  }
 
   return (
     <div className="relative flex-1 bg-muted p-2 flex items-center justify-center overflow-auto h-[50vh] sm:h-[55vh] md:h-full w-full">

@@ -21,12 +21,17 @@ export interface ListUsersParams {
   pageSize: number;
 }
 
-// Kiem tra loi tu Better Auth; neu gap 401 thi day ve /login giong apiFetch
 function checkError(
   error: { status?: number; message?: string } | null | undefined,
 ): void {
-  if (!error) return;
-  if (error.status === 401) redirectToLogin();
+  if (!error) {
+    return;
+  }
+
+  if (error.status === 401) {
+    redirectToLogin();
+  }
+
   throw new Error(error.message || "Request failed");
 }
 
@@ -109,7 +114,7 @@ export async function updateUser(userId: string, input: UpdateUserInput) {
     checkError(error);
   }
 
-  if (input.password && input.password.trim() !== "") {
+  if (input.password) {
     const { error } = await authClient.admin.setUserPassword({
       userId,
       newPassword: input.password,

@@ -103,10 +103,11 @@ export default function EditablePolygon({
         fill="rgba(34, 197, 94, 0.4)"
         stroke="#16a34a"
         strokeWidth="16"
-        className="cursor-move"
+        className="cursor-move touch-none"
         onPointerDown={handlePolygonPointerDown}
         onPointerMove={handlePolygonPointerMove}
         onPointerUp={handlePolygonPointerUp}
+        onPointerCancel={handlePolygonPointerUp}
       />
 
       {/* Label */}
@@ -134,10 +135,11 @@ export default function EditablePolygon({
           fill="white"
           stroke="red"
           strokeWidth="10"
-          className="cursor-move"
+          className="cursor-move touch-none"
           onPointerDown={(e) => handleCornerPointerDown(index, e)}
           onPointerMove={handleCornerPointerMove}
           onPointerUp={handleCornerPointerUp}
+          onPointerCancel={handleCornerPointerUp}
         />
       ))}
     </g>

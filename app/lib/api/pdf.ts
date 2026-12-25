@@ -35,11 +35,14 @@ export interface PdfConfig {
   statuses: string[];
 }
 
-const JSON_HEADERS = { "Content-Type": "application/json" };
+interface AddedBoxPayloadItem {
+  outputKey: string;
+  box: PdfBox;
+}
 
 export async function getPdfConfig(): Promise<PdfConfig> {
-  const res = await apiFetch("/pdf/config");
-  return res.json();
+  const response = await apiFetch("/pdf/config");
+  return response.json();
 }
 
 export function pdfPageUrl(id: string, pageNumber: number): string {
@@ -60,11 +63,11 @@ export async function uploadPdfs(files: File[]): Promise<{ ids: string[] }> {
     formData.append("files", file);
   }
 
-  const res = await apiFetch("/pdf/to-images", {
+  const response = await apiFetch("/pdf/to-images", {
     method: "POST",
     body: formData,
   });
-  return res.json();
+  return response.json();
 }
 
 export async function listPdfConversions(
@@ -77,16 +80,21 @@ export async function listPdfConversions(
     page: String(page),
     pageSize: String(pageSize),
   });
-  if (status) query.set("status", status);
-  if (search) query.set("search", search);
 
-  const res = await apiFetch(`/pdf?${query.toString()}`);
-  return res.json();
+  if (status !== "") {
+    query.set("status", status);
+  }
+  if (search !== "") {
+    query.set("search", search);
+  }
+
+  const response = await apiFetch(`/pdf?${query.toString()}`);
+  return response.json();
 }
 
 export async function getPdfConversion(id: string): Promise<PdfConversion> {
-  const res = await apiFetch(`/pdf/${encodeURIComponent(id)}`);
-  return res.json();
+  const response = await apiFetch(`/pdf/${encodeURIComponent(id)}`);
+  return response.json();
 }
 
 export async function deletePdfConversion(id: string): Promise<void> {
@@ -98,27 +106,34 @@ export async function updatePdfDetail(
   outputKey: string,
   boxes: PdfBox[],
 ): Promise<void> {
-  await apiFetch(
-    `/pdf/${encodeURIComponent(id)}/details/${encodeURIComponent(outputKey)}`,
-    {
-      method: "PATCH",
-      headers: JSON_HEADERS,
-      body: JSON.stringify({ boxes }),
-    },
-  );
+  const encodedId = encodeURIComponent(id);
+  const encodedKey = encodeURIComponent(outputKey);
+
+  await apiFetch(`/pdf/${encodedId}/details/${encodedKey}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ boxes }),
+  });
 }
 
 export async function saveAddedBoxes(
   id: string,
   addedBoxes: PdfDetail[],
 ): Promise<void> {
-  const payloadItems = addedBoxes
-    .filter((item) => item.boxes[0])
-    .map((item) => ({ outputKey: item.outputKey, box: item.boxes[0] }));
+  const payloadItems: AddedBoxPayloadItem[] = [];
+
+  for (const addedBox of addedBoxes) {
+    const firstBox = addedBox.boxes[0];
+    if (!firstBox) {
+      continue;
+    }
+
+    payloadItems.push({ outputKey: addedBox.outputKey, box: firstBox });
+  }
 
   await apiFetch(`/pdf/${encodeURIComponent(id)}/added-boxes`, {
     method: "PUT",
-    headers: JSON_HEADERS,
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ addedBoxes: payloadItems }),
   });
 }

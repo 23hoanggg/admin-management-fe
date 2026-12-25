@@ -70,6 +70,7 @@ export default function PdfViewer({
             page={editor.currentPage}
             zoom={editor.zoom}
             mode={editor.mode}
+            isSaving={editor.isSaving}
             details={editor.shownDetails}
             hoveredKey={editor.hoveredKey}
             selected={editor.selected}

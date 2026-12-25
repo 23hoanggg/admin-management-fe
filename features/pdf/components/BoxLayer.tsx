@@ -1,4 +1,4 @@
-import type { PointerEvent } from "react";
+import { memo, type PointerEvent } from "react";
 import type { BoxCoord, DragMode, PdfDetail, SelectedBox } from "../types/pdf";
 import { getBoxName } from "../utils/details";
 import BoxOverlay from "./BoxOverlay";
@@ -20,8 +20,7 @@ interface BoxLayerProps {
   onDelete?: (outputKey: string, index: number) => void;
 }
 
-// bouding box
-export default function BoxLayer({
+function BoxLayer({
   details,
   page,
   selected,
@@ -77,3 +76,5 @@ export default function BoxLayer({
     </>
   );
 }
+
+export default memo(BoxLayer);

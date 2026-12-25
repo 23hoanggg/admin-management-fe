@@ -21,22 +21,37 @@ export default function ShelfEditor({
 }: ShelfEditorProps) {
   const editor = useShelfEditor(jobId, initialItems);
 
-  // canEdit = true
-  const selectedId = canEdit ? editor.selectedId : null;
-  const draft = canEdit ? editor.draft : null;
-  const handleSelect = (id: string | null) => {
-    if (!canEdit) return;
+  // admin can edit
+  let selectedId: string | null = null;
+  let draft = null;
+  if (canEdit) {
+    selectedId = editor.selectedId;
+    draft = editor.draft;
+  }
+
+  function handleSelect(id: string | null) {
+    if (!canEdit) {
+      return;
+    }
     editor.handleSelect(id);
-  };
+  }
 
   return (
     <div className="flex flex-col md:flex-row h-full w-full p-2 md:p-4 gap-3 md:gap-4 overflow-y-auto md:overflow-hidden">
       {editor.saveError && (
         <div
           role="alert"
-          className="fixed top-4 right-4 z-50 rounded-md border bg-card px-4 py-2 text-sm text-destructive shadow-md"
+          className="fixed top-4 right-4 z-50 flex items-center gap-3 rounded-md border bg-card px-4 py-2 text-sm text-destructive shadow-md"
         >
-          Save error: {editor.saveError}
+          <span>Save error: {editor.saveError}</span>
+          <button
+            type="button"
+            aria-label="Close error"
+            onClick={editor.clearSaveError}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            ✕
+          </button>
         </div>
       )}
 

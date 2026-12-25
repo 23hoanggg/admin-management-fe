@@ -1,7 +1,7 @@
-const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
 if (!apiUrl) {
-  throw new Error("Missing environment variable: NEXT_PUBLIC_API_URL");
+  throw new Error("Missing NEXT_PUBLIC_API_URL in .env");
 }
 
-export const API_URL: string = apiUrl.replace(/\/+$/, "");
+export const API_URL = apiUrl;
