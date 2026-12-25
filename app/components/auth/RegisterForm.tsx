@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/app/lib/auth-client";
 import { createUserSchema } from "@/app/lib/schemas/user.schema";
 
 export default function RegisterForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,15 +34,20 @@ export default function RegisterForm() {
     }
 
     setIsLoading(true);
-    const { error } = await authClient.signUp.email(result.data);
-    setIsLoading(false);
+    try {
+      const { error } = await authClient.signUp.email(result.data);
+      if (error) {
+        setErrorMessage(error.message ?? "Registration failed.");
+        return;
+      }
 
-    if (error) {
-      setErrorMessage(error.message ?? "Registration failed.");
-      return;
+      queryClient.clear();
+      router.replace("/dashboard");
+    } catch {
+      setErrorMessage("Could not connect to server. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
-
-    router.push("/dashboard");
   }
 
   return (

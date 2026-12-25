@@ -1,7 +1,7 @@
 # Code Review Report — `admin-fe`
 
 - **Cập nhật lần cuối:** 2026-12-25
-- **Trạng thái mã nguồn:** Nhánh `main` (commit `d307c63` + working tree hiện tại: xóa `@modal/*` & `AuthModal.tsx`, cập nhật `DashboardShell.tsx`, `layout.tsx`, `LoginForm.tsx`, `RegisterForm.tsx`)
+- **Trạng thái mã nguồn:** Nhánh `main` (commit `1303dd0` + working tree hiện tại: `LoginForm.tsx`, `RegisterForm.tsx`, `app/dashboard/@activity/page.tsx`, `app/dashboard/@user/page.tsx`)
 - **Kiểm tra tĩnh:** `pnpm lint` (0 lỗi), `pnpm exec tsc --noEmit` (0 lỗi)
 - **Nguyên tắc báo cáo:** Chỉ ghi nhận vấn đề, vị trí và tác động (Issues Only — không kèm giải pháp); phạm vi đánh giá bám sát quy mô một ứng dụng admin nội bộ trên Next.js 16 + React 19 + TanStack Query v5 + Better Auth.
 
@@ -11,9 +11,9 @@
 
 | Nhóm | Đã xử lý (`[x]`) | Còn lại (`[ ]`) | Trọng tâm |
 | :--- | :---: | :---: | :--- |
-| **Resolved** | 9 | — | Đã xử lý toàn bộ P0 & `[P1-1]` (bỏ `@modal` thừa, dùng `useSelectedLayoutSegment`) |
+| **Resolved** | 11 | — | Đã xử lý toàn bộ P0 & `[P1-1]`, `[P1-2]`, `[P1-3]` (auth flow, dọn cache phiên, lỗi mạng & redirect logout) |
 | **P0 — Critical** | — | 0 | Đã xử lý hết (0 issue còn lại) |
-| **P1 — High** | — | 4 | Rò rỉ cache phiên, kẹt loading & thiếu redirect sau logout, N+1/race condition PDF save, stale state & `console.log` hot path |
+| **P1 — High** | — | 2 | N+1/race condition PDF save, stale state & `console.log` hot path |
 | **P2 — Medium** | — | 5 | Thiếu Error/NotFound boundaries & lệch cấu trúc App Router, URL encoding/validation user, refetch 404 & pagination, lỗi upload/canvas, typing DAL & lặp API boilerplate |
 | **P3 — Low** | — | 4 | Typo CSS/UI, UX/accessibility nhỏ, dependencies thừa/dead code, coding convention |
 
@@ -30,6 +30,8 @@
 - [x] **[P0-2 / Shelf Editor non-admin]** Chặn chọn chỉnh sửa khi `canEdit === false` trong `features/shelves/components/ShelfEditor.tsx` và chỉ kích hoạt `editingId` trong `features/shelves/components/ImageArea.tsx` khi có `draft`, khắc phục lỗi biến mất polygon và khóa tương tác toàn ảnh cho non-admin.
 - [x] **[P0-3 / EditItemModal Strict Mode]** Thêm guard `!dialog.open` + cleanup `dialog.close()` trong `useEffect`, xử lý `Esc` qua `onCancel` (tránh Strict Mode cleanup đóng nhầm modal), truyền `isSaving`/`error` + `mutation.reset()` khi đóng, và chặn submit khi `name`/`shelfDigit` rỗng trong `features/shelves/components/EditItemModal.tsx`, `ShelfEditor.tsx`, `useShelfEditor.ts`.
 - [x] **[P1-1 / Dashboard `@modal` & `DashboardShell`]** Xóa slot `@modal` (`(..)login`, `(..)register`, `default.tsx`) và `AuthModal.tsx` không còn phù hợp khi `/dashboard/*` đã có auth guard, gỡ prop `isModal` ở `LoginForm`/`RegisterForm`, và chuyển `DashboardShell.tsx` sang `useSelectedLayoutSegment() === null`.
+- [x] **[P1-2 / Auth & Impersonate Cache Isolation]** Gọi `queryClient.clear()` khi đăng nhập/đăng ký (`LoginForm.tsx`, `RegisterForm.tsx`), và xóa `["users"]` + inactive cache kèm `resetQueries({ type: "active" })` khi impersonate/stop impersonating (`@user/page.tsx`, `@activity/page.tsx`).
+- [x] **[P1-3 / Auth Error Handling & Logout Redirect]** Bọc `try/catch/finally` và reset `errorMessage` trong `LoginForm.tsx`/`RegisterForm.tsx`, chuyển `logout` sang `useMutation` có `cancelQueries()`, chống double-click, hiển thị lỗi cho cả `logout` lẫn `stopImpersonate`, và điều hướng `router.replace("/login")` sau khi đăng xuất (`@activity/page.tsx`).
 
 ---
 
@@ -40,18 +42,6 @@
 ---
 
 ## P1 — High (Ưu tiên cao)
-
-- [ ] **[P1-2] Rò rỉ / Stale TanStack Query cache khi đổi tài khoản hoặc impersonate**
-  - **Vị trí:** `app/components/auth/LoginForm.tsx:18-48`, `app/components/auth/RegisterForm.tsx:21-44`, `app/dashboard/@user/page.tsx:48-54`, `app/dashboard/@activity/page.tsx:29-35`
-  - **Vấn đề & tác động:**
-    - `LoginForm` và `RegisterForm` không gọi `queryClient.clear()` sau khi đăng nhập/đăng ký thành công, khiến dữ liệu của phiên trước (ví dụ từ Guest hoặc tài khoản cũ) vẫn còn trong bộ nhớ cache.
-    - `impersonateMutation` và `stopImpersonateMutation` chỉ gọi `invalidateQueries()` thay vì dọn sạch cache: khi Admin impersonate sang user thường (`isAdmin` thành `false`, `enabled: false`), danh sách `["users", page]` vẫn tồn tại trong cache trình duyệt.
-
-- [ ] **[P1-3] Kẹt trạng thái loading, thiếu xử lý lỗi mạng & không chuyển trang sau logout ở luồng Auth**
-  - **Vị trí:** `app/components/auth/LoginForm.tsx:28-46`, `app/components/auth/RegisterForm.tsx:33-42`, `app/dashboard/@activity/page.tsx:24-35`
-  - **Vấn đề & tác động:**
-    - `authClient.signIn.username`, `signIn.anonymous`, `signUp.email` không bọc `try/catch/finally`: nếu mất kết nối mạng hoặc `fetch` reject, `setIsLoading(false)` không chạy khiến form bị khóa vĩnh viễn và phát sinh **Unhandled Promise Rejection**; `handleGuestLogin` cũng không xóa `errorMessage` cũ.
-    - `handleLogout` không kiểm tra lỗi từ `authClient.signOut()`, không có trạng thái chống double-click, và sau khi đăng xuất không điều hướng về `/login` (người dùng bị ở lại trên `/dashboard` ở trạng thái chưa xác thực); `stopImpersonateMutation.error` cũng không được hiển thị ra UI.
 
 - [ ] **[P1-4] Lưu PDF boxes gửi N+1 request tuần tự, rủi ro Partial Failure & Race Condition mất dữ liệu**
   - **Vị trí:** `features/pdf/hooks/usePdfEditor.ts:141-170`, `features/pdf/components/PdfViewer.tsx:72-97`

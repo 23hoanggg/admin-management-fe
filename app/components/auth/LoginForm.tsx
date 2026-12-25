@@ -3,20 +3,42 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/app/lib/auth-client";
 import { loginSchema } from "@/app/lib/schemas/auth.schema";
 
 export default function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  async function runSignIn(
+    action: () => Promise<{ error: { message?: string } | null }>,
+  ) {
+    setErrorMessage("");
+    setIsLoading(true);
+    try {
+      const { error } = await action();
+      if (error) {
+        setErrorMessage(error.message ?? "Sign in failed.");
+        return;
+      }
+
+      queryClient.clear();
+      router.replace("/dashboard");
+    } catch {
+      setErrorMessage("Could not connect to server. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage("");
 
     const result = loginSchema.safeParse({ username, password });
     if (!result.success) {
@@ -24,27 +46,11 @@ export default function LoginForm() {
       return;
     }
 
-    setIsLoading(true);
-    const { error } = await authClient.signIn.username(result.data);
-    setIsLoading(false);
-
-    if (error) {
-      setErrorMessage(error.message ?? "Sign in failed.");
-      return;
-    }
-    router.push("/dashboard");
+    await runSignIn(() => authClient.signIn.username(result.data));
   }
 
-  async function handleGuestLogin() {
-    setIsLoading(true);
-    const { error } = await authClient.signIn.anonymous();
-    setIsLoading(false);
-
-    if (error) {
-      setErrorMessage(error.message ?? "Sign in failed.");
-      return;
-    }
-    router.push("/dashboard");
+  function handleGuestLogin() {
+    runSignIn(() => authClient.signIn.anonymous());
   }
 
   return (

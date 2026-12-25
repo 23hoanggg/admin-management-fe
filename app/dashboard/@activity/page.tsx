@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/app/lib/auth-client";
 import { stopImpersonateUser } from "@/app/lib/api/users";
@@ -8,6 +9,7 @@ import { listPdfConversions } from "@/app/lib/api/pdf";
 import StatusBadge from "@/app/components/StatusBadge";
 
 export default function ActivitySlot() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const {
     data: session,
@@ -21,19 +23,30 @@ export default function ActivitySlot() {
     enabled: !!session,
   });
 
-  async function handleLogout() {
-    await authClient.signOut();
-    queryClient.clear();
-  }
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      await queryClient.cancelQueries();
+      const { error } = await authClient.signOut();
+      if (error) {
+        throw new Error(error.message || "Sign out failed.");
+      }
+    },
+    onSuccess: () => {
+      queryClient.clear();
+      router.replace("/login");
+    },
+  });
 
   const stopImpersonateMutation = useMutation({
     mutationFn: stopImpersonateUser,
     onSuccess: async () => {
       await refetchSession();
-      queryClient.invalidateQueries();
+      queryClient.removeQueries({ type: "inactive" });
+      await queryClient.resetQueries({ type: "active" });
     },
   });
 
+  const actionError = logoutMutation.error ?? stopImpersonateMutation.error;
   const isImpersonating = !!session?.session.impersonatedBy;
 
   return (
@@ -43,12 +56,6 @@ export default function ActivitySlot() {
 
         {isPending && (
           <span className="text-xs text-muted-foreground">Loading…</span>
-        )}
-
-        {!isPending && !session && (
-          <Link href="/login" className="btn btn-primary">
-            Sign in
-          </Link>
         )}
 
         {session && (
@@ -72,12 +79,23 @@ export default function ActivitySlot() {
               </button>
             )}
 
-            <button type="button" className="btn" onClick={handleLogout}>
-              Sign out
+            <button
+              type="button"
+              className="btn"
+              disabled={logoutMutation.isPending}
+              onClick={() => logoutMutation.mutate()}
+            >
+              {logoutMutation.isPending ? "Signing out…" : "Sign out"}
             </button>
           </div>
         )}
       </div>
+
+      {actionError && (
+        <p className="border-b px-4 py-2 text-sm text-destructive">
+          {actionError.message}
+        </p>
+      )}
 
       <div className="p-4">
         <div className="mb-2 flex items-center justify-between">
@@ -89,12 +107,6 @@ export default function ActivitySlot() {
             View all
           </Link>
         </div>
-
-        {!session && (
-          <p className="text-sm text-muted-foreground">
-            Sign in to see activity.
-          </p>
-        )}
 
         {recentPdfs.isError && (
           <p className="text-sm text-destructive">{recentPdfs.error.message}</p>

@@ -50,7 +50,9 @@ export default function UserSlot() {
     mutationFn: impersonateUser,
     onSuccess: async () => {
       await refetchSession();
-      queryClient.invalidateQueries();
+      queryClient.removeQueries({ queryKey: ["users"] });
+      queryClient.removeQueries({ type: "inactive" });
+      await queryClient.resetQueries({ type: "active" });
     },
   });
 
