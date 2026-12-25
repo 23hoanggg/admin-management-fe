@@ -6,11 +6,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/auth-client";
 import { createUserSchema } from "@/app/lib/schemas/user.schema";
 
-export default function RegisterForm({
-  isModal = false,
-}: {
-  isModal?: boolean;
-}) {
+export default function RegisterForm() {
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -44,8 +40,7 @@ export default function RegisterForm({
       return;
     }
 
-    if (isModal) router.back();
-    else router.push("/dashboard");
+    router.push("/dashboard");
   }
 
   return (

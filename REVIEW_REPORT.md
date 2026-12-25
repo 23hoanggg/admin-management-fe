@@ -1,7 +1,7 @@
 # Code Review Report — `admin-fe`
 
 - **Cập nhật lần cuối:** 2026-12-25
-- **Trạng thái mã nguồn:** Nhánh `main` (commit `3dfe6e4` + working tree hiện tại: `app/lib/dal.ts`, `app/lib/api-client.ts`, `app/lib/api/*`, `app/providers.tsx`, `app/dashboard/layout.tsx`, `app/dashboard/DashboardShell.tsx`, `features/shelves/components/{ShelfEditor,ImageArea,EditItemModal}.tsx`, `features/shelves/hooks/useShelfEditor.ts`)
+- **Trạng thái mã nguồn:** Nhánh `main` (commit `d307c63` + working tree hiện tại: xóa `@modal/*` & `AuthModal.tsx`, cập nhật `DashboardShell.tsx`, `layout.tsx`, `LoginForm.tsx`, `RegisterForm.tsx`)
 - **Kiểm tra tĩnh:** `pnpm lint` (0 lỗi), `pnpm exec tsc --noEmit` (0 lỗi)
 - **Nguyên tắc báo cáo:** Chỉ ghi nhận vấn đề, vị trí và tác động (Issues Only — không kèm giải pháp); phạm vi đánh giá bám sát quy mô một ứng dụng admin nội bộ trên Next.js 16 + React 19 + TanStack Query v5 + Better Auth.
 
@@ -11,9 +11,9 @@
 
 | Nhóm | Đã xử lý (`[x]`) | Còn lại (`[ ]`) | Trọng tâm |
 | :--- | :---: | :---: | :--- |
-| **Resolved** | 8 | — | Đã xử lý toàn bộ P0 (bảo mật, `401`, Shelf Editor non-admin, Strict Mode `EditItemModal`) |
+| **Resolved** | 9 | — | Đã xử lý toàn bộ P0 & `[P1-1]` (bỏ `@modal` thừa, dùng `useSelectedLayoutSegment`) |
 | **P0 — Critical** | — | 0 | Đã xử lý hết (0 issue còn lại) |
-| **P1 — High** | — | 5 | Lỗi nền trắng modal auth, rò rỉ cache phiên, kẹt loading auth, N+1/race condition PDF save, stale state & `console.log` hot path |
+| **P1 — High** | — | 4 | Rò rỉ cache phiên, kẹt loading & thiếu redirect sau logout, N+1/race condition PDF save, stale state & `console.log` hot path |
 | **P2 — Medium** | — | 5 | Thiếu Error/NotFound boundaries & lệch cấu trúc App Router, URL encoding/validation user, refetch 404 & pagination, lỗi upload/canvas, typing DAL & lặp API boilerplate |
 | **P3 — Low** | — | 4 | Typo CSS/UI, UX/accessibility nhỏ, dependencies thừa/dead code, coding convention |
 
@@ -29,6 +29,7 @@
 - [x] **[P0-1 / Auth & API Client]** Tạo `app/lib/api-client.ts` (`ApiError` giữ HTTP status + `apiFetch` dùng chung và đọc `body.message`), chuẩn hóa toàn bộ `app/lib/api/{jobs,pdf,products,users}.ts` (kèm `encodeURIComponent(id)` trong `pdf.ts`), và cấu hình `QueryCache`/`MutationCache` + không retry 4xx trong `app/providers.tsx` để dọn cache và redirect `/login` khi gặp `401 Unauthorized`.
 - [x] **[P0-2 / Shelf Editor non-admin]** Chặn chọn chỉnh sửa khi `canEdit === false` trong `features/shelves/components/ShelfEditor.tsx` và chỉ kích hoạt `editingId` trong `features/shelves/components/ImageArea.tsx` khi có `draft`, khắc phục lỗi biến mất polygon và khóa tương tác toàn ảnh cho non-admin.
 - [x] **[P0-3 / EditItemModal Strict Mode]** Thêm guard `!dialog.open` + cleanup `dialog.close()` trong `useEffect`, xử lý `Esc` qua `onCancel` (tránh Strict Mode cleanup đóng nhầm modal), truyền `isSaving`/`error` + `mutation.reset()` khi đóng, và chặn submit khi `name`/`shelfDigit` rỗng trong `features/shelves/components/EditItemModal.tsx`, `ShelfEditor.tsx`, `useShelfEditor.ts`.
+- [x] **[P1-1 / Dashboard `@modal` & `DashboardShell`]** Xóa slot `@modal` (`(..)login`, `(..)register`, `default.tsx`) và `AuthModal.tsx` không còn phù hợp khi `/dashboard/*` đã có auth guard, gỡ prop `isModal` ở `LoginForm`/`RegisterForm`, và chuyển `DashboardShell.tsx` sang `useSelectedLayoutSegment() === null`.
 
 ---
 
@@ -40,23 +41,17 @@
 
 ## P1 — High (Ưu tiên cao)
 
-- [ ] **[P1-1] Mở modal `/login` hoặc `/register` từ Dashboard làm trắng nền & `@modal` không tự đóng khi soft-navigate**
-  - **Vị trí:** `app/dashboard/DashboardShell.tsx:22-45`, `app/dashboard/page.tsx:1-3`, `app/dashboard/@modal/default.tsx`
-  - **Vấn đề & tác động:**
-    - `DashboardShell` dùng `pathname === "/dashboard"` để quyết định hiển thị 3 slot chính (`activity`, `user`, `admin`). Khi **Intercepting Route** `@modal/(..)login` kích hoạt, URL đổi thành `/login` → `isDashboardHome` thành `false`, layout unmount 3 slot chính và render `{children}` (`null`), khiến toàn bộ nền phía sau modal biến thành khoảng trắng và mất state cục bộ.
-    - Slot `@modal` thiếu route trả về `null` (như `page.tsx` / catch-all), nên theo cơ chế **Soft Navigation** của **Parallel Routes**, nếu người dùng bấm `<Link>` chuyển trang trong khi modal đang mở thì modal không tự đóng.
-
 - [ ] **[P1-2] Rò rỉ / Stale TanStack Query cache khi đổi tài khoản hoặc impersonate**
-  - **Vị trí:** `app/components/auth/LoginForm.tsx:18-55`, `app/components/auth/RegisterForm.tsx:38-49`, `app/dashboard/@user/page.tsx:48-54`, `app/dashboard/@activity/page.tsx:29-35`
+  - **Vị trí:** `app/components/auth/LoginForm.tsx:18-48`, `app/components/auth/RegisterForm.tsx:21-44`, `app/dashboard/@user/page.tsx:48-54`, `app/dashboard/@activity/page.tsx:29-35`
   - **Vấn đề & tác động:**
     - `LoginForm` và `RegisterForm` không gọi `queryClient.clear()` sau khi đăng nhập/đăng ký thành công, khiến dữ liệu của phiên trước (ví dụ từ Guest hoặc tài khoản cũ) vẫn còn trong bộ nhớ cache.
     - `impersonateMutation` và `stopImpersonateMutation` chỉ gọi `invalidateQueries()` thay vì dọn sạch cache: khi Admin impersonate sang user thường (`isAdmin` thành `false`, `enabled: false`), danh sách `["users", page]` vẫn tồn tại trong cache trình duyệt.
 
-- [ ] **[P1-3] Kẹt trạng thái loading và thiếu xử lý lỗi mạng ở luồng Auth**
-  - **Vị trí:** `app/components/auth/LoginForm.tsx:33-55`, `app/components/auth/RegisterForm.tsx:38-49`, `app/dashboard/@activity/page.tsx:24-35`
+- [ ] **[P1-3] Kẹt trạng thái loading, thiếu xử lý lỗi mạng & không chuyển trang sau logout ở luồng Auth**
+  - **Vị trí:** `app/components/auth/LoginForm.tsx:28-46`, `app/components/auth/RegisterForm.tsx:33-42`, `app/dashboard/@activity/page.tsx:24-35`
   - **Vấn đề & tác động:**
     - `authClient.signIn.username`, `signIn.anonymous`, `signUp.email` không bọc `try/catch/finally`: nếu mất kết nối mạng hoặc `fetch` reject, `setIsLoading(false)` không chạy khiến form bị khóa vĩnh viễn và phát sinh **Unhandled Promise Rejection**; `handleGuestLogin` cũng không xóa `errorMessage` cũ.
-    - `handleLogout` không kiểm tra lỗi từ `authClient.signOut()` và không có trạng thái chống double-click; `stopImpersonateMutation.error` không được hiển thị ra UI.
+    - `handleLogout` không kiểm tra lỗi từ `authClient.signOut()`, không có trạng thái chống double-click, và sau khi đăng xuất không điều hướng về `/login` (người dùng bị ở lại trên `/dashboard` ở trạng thái chưa xác thực); `stopImpersonateMutation.error` cũng không được hiển thị ra UI.
 
 - [ ] **[P1-4] Lưu PDF boxes gửi N+1 request tuần tự, rủi ro Partial Failure & Race Condition mất dữ liệu**
   - **Vị trí:** `features/pdf/hooks/usePdfEditor.ts:141-170`, `features/pdf/components/PdfViewer.tsx:72-97`
@@ -119,12 +114,12 @@
   - **Vị trí:** `app/dashboard/jobs/page.tsx:53` (`items-eznd`), `features/shelves/components/ItemCard.tsx:44` (`"Editingl"`), `features/shelves/components/InfoList.tsx:62-66` (khi danh sách rỗng ban đầu vẫn hiện `No product match ""`).
 
 - [ ] **[P3-2] Lỗi UX nhỏ & Accessibility ở Modal, Form và Controls**
-  - **Vị trí:** `app/dashboard/@user/page.tsx`, `app/components/DeleteButton.tsx`, `app/components/users/{CreateUserForm,UpdateUserForm}.tsx`, `app/components/auth/AuthModal.tsx`, `app/dashboard/jobs/[id]/ShelvesSection.tsx`
+  - **Vị trí:** `app/dashboard/@user/page.tsx`, `app/components/DeleteButton.tsx`, `app/components/users/{CreateUserForm,UpdateUserForm}.tsx`, `app/dashboard/jobs/[id]/ShelvesSection.tsx`
   - **Vấn đề & tác động:**
     - `@user/page.tsx`: `actionError` bỏ sót `removeMutation.error`; nút `Ban`/`Unban` không disable khi `isPending`.
     - `CreateUserForm`/`UpdateUserForm`: nút `Cancel` không disable khi `isPending`; `DeleteButton` đặt `setIsDeleting(false)` ngoài `finally` và cho phép `Esc` đóng dialog khi đang xóa; `ShelfRow` không reset `name` khi bấm `Rename` và không hỗ trợ `Enter`/`Esc`.
     - `StaticPolygon.tsx:34` và `ItemCard.tsx:27` vẫn gắn `cursor-pointer` khi `canEdit === false` dù thao tác click đã bị vô hiệu hóa ở chế độ chỉ xem.
-    - Modal dùng song song 2 cơ chế không đồng nhất: `<dialog>` native (`DeleteButton`, `EditItemModal`) và `<div>` overlay tự dựng thiếu **Accessibility** (`role="dialog"`, `aria-modal`, phím `Esc`) ở `AuthModal`, `CreateUserForm`, `UpdateUserForm`.
+    - Modal dùng song song 2 cơ chế không đồng nhất: `<dialog>` native (`DeleteButton`, `EditItemModal`) và `<div>` overlay tự dựng thiếu **Accessibility** (`role="dialog"`, `aria-modal`, phím `Esc`) ở `CreateUserForm`, `UpdateUserForm`.
 
 - [ ] **[P3-3] Dependencies thừa, ESLint plugin chưa kích hoạt và Dead Code**
   - **Vị trí:** `package.json`, `eslint.config.mjs`, `app/lib/api/users.ts:107-125`, `features/shelves/utils/geometry.ts:14-24`

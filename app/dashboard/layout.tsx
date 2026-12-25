@@ -8,7 +8,6 @@ interface DashboardLayoutProps {
   activity: ReactNode;
   user: ReactNode;
   admin: ReactNode;
-  modal: ReactNode;
 }
 
 export default async function DashboardLayout({
@@ -17,7 +16,6 @@ export default async function DashboardLayout({
   activity,
   user,
   admin,
-  modal,
 }: DashboardLayoutProps) {
   await verifySession();
 
@@ -27,7 +25,6 @@ export default async function DashboardLayout({
       activity={activity}
       user={user}
       admin={admin}
-      modal={modal}
     >
       {children}
     </DashboardShell>

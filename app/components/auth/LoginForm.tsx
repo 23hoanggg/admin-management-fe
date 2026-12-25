@@ -6,19 +6,13 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/auth-client";
 import { loginSchema } from "@/app/lib/schemas/auth.schema";
 
-export default function LoginForm({ isModal = false }: { isModal?: boolean }) {
+export default function LoginForm() {
   const router = useRouter();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-
-  // Đăng nhập xong: đang ở popup thì đóng popup, không thì về dashboard
-  function goNext() {
-    if (isModal) router.back();
-    else router.push("/dashboard");
-  }
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,7 +32,7 @@ export default function LoginForm({ isModal = false }: { isModal?: boolean }) {
       setErrorMessage(error.message ?? "Sign in failed.");
       return;
     }
-    goNext();
+    router.push("/dashboard");
   }
 
   async function handleGuestLogin() {
@@ -50,7 +44,7 @@ export default function LoginForm({ isModal = false }: { isModal?: boolean }) {
       setErrorMessage(error.message ?? "Sign in failed.");
       return;
     }
-    goNext();
+    router.push("/dashboard");
   }
 
   return (

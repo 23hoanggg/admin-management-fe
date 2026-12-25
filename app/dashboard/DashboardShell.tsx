@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 
 interface DashboardShellProps {
   children: ReactNode;
@@ -9,7 +9,6 @@ interface DashboardShellProps {
   activity: ReactNode;
   user: ReactNode;
   admin: ReactNode;
-  modal: ReactNode;
 }
 
 export default function DashboardShell({
@@ -18,10 +17,9 @@ export default function DashboardShell({
   activity,
   user,
   admin,
-  modal,
 }: DashboardShellProps) {
-  const pathname = usePathname();
-  const isDashboardHome = pathname === "/dashboard";
+  const segment = useSelectedLayoutSegment();
+  const isDashboardHome = segment === null;
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -46,8 +44,6 @@ export default function DashboardShell({
           <div className="h-full">{children}</div>
         )}
       </main>
-
-      {modal}
     </div>
   );
 }
