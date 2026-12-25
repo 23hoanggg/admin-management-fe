@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteJob, getJob } from "@/app/lib/api/jobs";
-import { authClient } from "@/app/lib/auth-client";
-import StatusBadge from "@/app/components/StatusBadge";
-import DeleteButton from "@/app/components/DeleteButton";
-import EditJobForm from "./EditJobForm";
-import ShelvesSection from "./ShelvesSection";
+import { deleteJob, getJob } from "@/lib/api/jobs";
+import { authClient } from "@/lib/auth-client";
+import StatusBadge from "@/components/StatusBadge";
+import DeleteButton from "@/components/DeleteButton";
+import EditJobForm from "./_components/EditJobForm";
+import ShelvesSection from "./_components/ShelvesSection";
 
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();

@@ -2,78 +2,37 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateUser, type UpdateUserInput } from "@/app/lib/api/users";
-import { updateUserSchema } from "@/app/lib/schemas/user.schema";
+import { createUser } from "@/lib/api/users";
+import { createUserSchema } from "@/lib/schemas/user.schema";
 
-interface UpdateUserFormProps {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    username?: string | null;
-  };
+interface CreateUserFormProps {
   onClose: () => void;
 }
 
-export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
-  const [name, setName] = useState(user.name ?? "");
-  const [username, setUsername] = useState(user.username ?? "");
-  const [email, setEmail] = useState(user.email ?? "");
+export default function CreateUserForm({ onClose }: CreateUserFormProps) {
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
 
-  const updateMutation = useMutation({
-    mutationFn: async (data: UpdateUserInput) => {
-      const payload: UpdateUserInput = {};
-
-      if (data.name !== (user.name ?? "").trim()) {
-        payload.name = data.name;
-      }
-
-      if (data.username !== (user.username ?? "").trim()) {
-        payload.username = data.username;
-      }
-
-      if (data.email !== (user.email ?? "").trim()) {
-        payload.email = data.email;
-      }
-
-      if (data.password !== "") {
-        payload.password = data.password;
-      }
-
-      if (Object.keys(payload).length === 0) {
-        return false;
-      }
-
-      await updateUser(user.id, payload);
-      return true;
-    },
-
+  const createMutation = useMutation({
+    mutationFn: createUser,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
       onClose();
     },
-
     onError: (error: Error) => {
       setErrorMessage(error.message);
     },
-
-    // Chay o onSettled de dong bo lai danh sach user ngay ca khi buoc 1 (updateUser) xong nhung buoc 2 (doi mat khau) loi
-    onSettled: (updated) => {
-      if (updated === false) return;
-      queryClient.invalidateQueries({
-        queryKey: ["users"],
-      });
-    },
   });
-
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
 
-    const result = updateUserSchema.safeParse({
+    const result = createUserSchema.safeParse({
       name,
       username,
       email,
@@ -85,7 +44,10 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
       return;
     }
 
-    updateMutation.mutate(result.data);
+    createMutation.mutate({
+      ...result.data,
+      role: "user",
+    });
   }
 
   return (
@@ -94,36 +56,36 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
         onSubmit={handleSubmit}
         className="panel w-full max-w-sm space-y-4 p-5"
       >
-        <h2 className="text-lg font-semibold">Edit user</h2>
+        <h2 className="text-lg font-semibold">New user</h2>
 
         <div>
-          <label htmlFor="update-name" className="label">
+          <label htmlFor="create-name" className="label">
             Full name
           </label>
           <input
-            id="update-name"
+            id="create-name"
             className="input"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
         <div>
-          <label htmlFor="update-username" className="label">
+          <label htmlFor="create-username" className="label">
             Username
           </label>
           <input
-            id="update-username"
+            id="create-username"
             className="input"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
         </div>
         <div>
-          <label htmlFor="update-email" className="label">
+          <label htmlFor="create-email" className="label">
             Email
           </label>
           <input
-            id="update-email"
+            id="create-email"
             type="email"
             className="input"
             value={email}
@@ -131,11 +93,11 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
           />
         </div>
         <div>
-          <label htmlFor="update-password" className="label">
-            New password (leave blank to keep)
+          <label htmlFor="create-password" className="label">
+            Password (min 8 characters)
           </label>
           <input
-            id="update-password"
+            id="create-password"
             type="password"
             className="input"
             value={password}
@@ -153,10 +115,10 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
           </button>
           <button
             type="submit"
-            disabled={updateMutation.isPending}
+            disabled={createMutation.isPending}
             className="btn btn-primary"
           >
-            {updateMutation.isPending ? "Saving…" : "Save"}
+            {createMutation.isPending ? "Creating…" : "Create user"}
           </button>
         </div>
       </form>

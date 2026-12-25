@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { saveAddedBoxes, updatePdfDetail } from "@/app/lib/api/pdf";
+import { saveAddedBoxes, updatePdfDetail } from "../api/pdf";
 import type {
   BoxCoord,
   PdfDetail,

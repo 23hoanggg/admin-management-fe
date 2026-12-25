@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type Job, updateJob } from "@/app/lib/api/jobs";
+import { type Job, updateJob } from "@/lib/api/jobs";
 
 // Form sửa tên / mô tả job (chỉ admin thấy)
 export default function EditJobForm({

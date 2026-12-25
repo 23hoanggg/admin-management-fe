@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createJob, listJobs } from "@/app/lib/api/jobs";
-import Pagination from "@/app/components/Pagination";
-import StatusBadge from "@/app/components/StatusBadge";
+import { createJob, listJobs } from "@/lib/api/jobs";
+import Pagination from "@/components/Pagination";
+import StatusBadge from "@/components/StatusBadge";
 
 const PAGE_SIZE = 10;
 

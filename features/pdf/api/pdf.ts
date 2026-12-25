@@ -1,6 +1,6 @@
-import { apiFetch } from "@/app/lib/api-client";
-import { API_URL } from "@/app/lib/config";
-import type { PdfBox, PdfDetail } from "@/features/pdf/types/pdf";
+import { apiFetch } from "@/lib/api-client";
+import { API_URL } from "@/lib/config";
+import type { PdfBox, PdfDetail } from "../types/pdf";
 
 export interface PdfPage {
   pageNumber: number;

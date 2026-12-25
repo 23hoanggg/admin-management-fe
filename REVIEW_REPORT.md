@@ -1,7 +1,7 @@
 # Code Review Report — `admin-fe`
 
 - **Cập nhật lần cuối:** 2026-12-25
-- **Trạng thái mã nguồn:** Nhánh `main` (commit `7f8db23` + working tree hiện tại: 32 file đã sửa & 3 file mới `app/{error,global-error,not-found}.tsx`)
+- **Trạng thái mã nguồn:** Nhánh `main` (commit `21e3e78` + working tree hiện tại: tái cấu trúc `components/`, `lib/`, `app/dashboard/(overview)/`, `_components/`, `features/{pdf,shelves}/api/`)
 - **Kiểm tra tĩnh:** `pnpm lint` (0 lỗi), `pnpm exec tsc --noEmit` (0 lỗi)
 - **Nguyên tắc báo cáo:** Chỉ ghi nhận vấn đề, vị trí và tác động (Issues Only — không kèm giải pháp); phạm vi đánh giá bám sát quy mô một ứng dụng admin nội bộ trên Next.js 16 + React 19 + TanStack Query v5 + Better Auth.
 
@@ -11,10 +11,10 @@
 
 | Nhóm | Đã xử lý (`[x]`) | Còn lại (`[ ]`) | Trọng tâm |
 | :--- | :---: | :---: | :--- |
-| **Resolved** | 19 | — | Đã xử lý toàn bộ P0, P1 & `[P2-2]`, `[P2-3]`, `[P2-4]`, phần lớn `[P2-5]`, Error/NotFound boundaries + CSS `global-error.tsx` |
+| **Resolved** | 20 | — | Đã xử lý toàn bộ P0, P1 & `[P2-1]`, `[P2-2]`, `[P2-3]`, `[P2-4]`, phần lớn `[P2-5]` |
 | **P0 — Critical** | — | 0 | Đã xử lý hết (0 issue còn lại) |
 | **P1 — High** | — | 0 | Đã xử lý hết (0 issue còn lại) |
-| **P2 — Medium** | — | 3 | Cấu trúc Parallel Routes / thư mục pha trộn, `verifySession()` ở layout & `retry: false` toàn cục, thiếu `beforeunload` ở PDF Editor |
+| **P2 — Medium** | — | 2 | `verifySession()` ở layout & `retry: false` toàn cục, thiếu `beforeunload` ở PDF Editor |
 | **P3 — Low** | — | 4 | Typo CSS/UI, UX/accessibility nhỏ, dependencies thừa/dead code, coding convention |
 
 ---
@@ -35,7 +35,7 @@
 - [x] **[P1-4 / PDF Editor Save Optimization & Race Condition]** Trong `features/pdf/hooks/usePdfEditor.ts`, `PdfViewer.tsx`, `PageImage.tsx`: chỉ gửi request cho các `runpodDetails` và `addedBoxes` thực sự thay đổi qua `Promise.all`, đồng thời khóa thao tác chỉnh sửa/vẽ box khi `isSaving === true` để chặn Race Condition ghi đè mất chỉnh sửa mới.
 - [x] **[P1-5 / ShelfEditor Stale State & Hot Path Logs]** Bỏ `useState(initialItems)` trong `features/shelves/hooks/useShelfEditor.ts` (dùng trực tiếp dữ liệu TanStack Query + `setQueryData`), thêm `key={id}` cho `<ShelfEditor>` ở `app/dashboard/jobs/[id]/shelves/page.tsx`, và xóa sạch toàn bộ `console.log` hoạt động trong `MagnifierLens.tsx`, `useDragToScroll.ts`, `PageImage.tsx`, `useBoxInteraction.ts`.
 - [x] **[P2-6 (một phần) / `Promise.allSettled`, `memo(BoxLayer)` & `MagnifierLens` size]** Chuyển `saveMutation` ở `usePdfEditor.ts` sang `Promise.allSettled(requests)` (chờ xong hết request song song trước khi invalidate), bọc `memo(BoxLayer)` trong `BoxLayer.tsx` để tránh re-render toàn bộ bounding box 60fps khi rê kính lúp, và cập nhật động `imageSize` trong `MagnifierLens.tsx` khi zoom/resize.
-- [x] **[P2-1 (một phần) / Error & NotFound Boundaries]** Thêm `app/error.tsx`, `app/global-error.tsx` (dùng đúng prop `retry` của Next.js 16.3+ và đã `import "./globals.css"`) và `app/not-found.tsx`.
+- [x] **[P2-1 / Error Boundaries, `(overview)` Route Group & Cấu trúc thư mục]** Thêm `app/error.tsx`, `app/global-error.tsx` (đã `import "./globals.css"`), `app/not-found.tsx`; gom Parallel Routes (`@activity`, `@admin`, `@user`) vào Route Group `app/dashboard/(overview)/` (bỏ toàn bộ `default.tsx` và `DashboardShell.tsx`); tách `components/` và `lib/` ra ngoài `app/`; chuẩn hóa private folder `_components/` cho các route con; chuyển API sang `features/pdf/api/pdf.ts` và `features/shelves/api/editor.ts` (0 Bidirectional Coupling, 0 deep import vượt barrel `index.ts`).
 - [x] **[P2-2 / Password Validation & Atomic User Cache Sync]** Chặn mật khẩu chỉ gồm khoảng trắng trong `app/lib/schemas/user.schema.ts`, bỏ kiểm tra `.trim()` bất nhất ở `app/lib/api/users.ts`, và chuyển `invalidateQueries({ queryKey: ["users"] })` sang `onSettled` trong `UpdateUserForm.tsx`.
 - [x] **[P2-3 / Delete 404 Refetch & Out-of-Range Pagination]** Gọi `removeQueries` trước khi điều hướng + invalidate chính xác danh sách/bộ đếm (`["jobs"]` exact, `["pdf", "list"|"recent"|"count"]`) ở `jobs/[id]/page.tsx` và `pdf/[id]/page.tsx`; tự kẹp `safePage` và đồng bộ `onPageChange(totalPages)` khi `page > totalPages` trong `app/components/Pagination.tsx`.
 - [x] **[P2-4 / Upload PDF, Image Fallback & Canvas/SVG Edge Cases]** Kiểm tra `.pdf` khi kéo-thả & khóa controls khi uploading (`PdfUploader.tsx`), hiển thị lỗi `getPdfConfig` & thêm `noopener,noreferrer` (`pdf/page.tsx`), thêm fallback `onError` ở `PageImage.tsx`/`PageThumbnail.tsx`, thêm nút đóng cho toast `saveError` (`ShelfEditor.tsx`), chặn chia `0` (`geometry.ts`), thêm fallback cho `createBoxKey` (`details.ts`), thêm `onPointerCancel` + `touch-none` (`EditablePolygon.tsx`) và guard mảng rỗng (`StaticPolygon.tsx`).
@@ -57,18 +57,12 @@
 
 ## P2 — Medium (Ưu tiên trung bình)
 
-- [ ] **[P2-1] Cấu trúc Parallel Routes / thư mục pha trộn & Bidirectional Coupling**
-  - **Vị trí:** `app/dashboard/`, `app/components/`, `app/lib/`, `features/{pdf,shelves}/`
-  - **Vấn đề & tác động:**
-    - Các slot chỉ thuộc trang chủ `/dashboard` (`@activity`, `@admin`, `@user`) và `@sidebar` cố định đều đặt ở layout chung của `/dashboard/*`, tạo nhiều `default.tsx` thừa và buộc phải dùng `DashboardShell` để ẩn/hiện theo segment.
-    - Pha trộn 3 kiểu tổ chức (`features/` ở root, `app/components/` + `app/lib/` không có tiền tố private `_`, và colocate lẻ trong từng route) dẫn đến **Bidirectional Coupling** giữa `app/lib/api/{jobs,pdf}.ts` và `features/{shelves,pdf}/` (đồng thời import xuyên sâu bỏ qua **Barrel File** `index.ts`).
-
 - [ ] **[P2-5] `verifySession()` chặn streaming ở layout & `retry: false` toàn cục ở `Providers`**
-  - **Vị trí:** `app/dashboard/layout.tsx:20`, `app/providers.tsx:11`, `app/lib/api-client.ts:3-11`
+  - **Vị trí:** `app/dashboard/layout.tsx:12`, `app/providers.tsx:11`, `lib/api-client.ts:3-11`
   - **Vấn đề & tác động:**
     - `await verifySession()` đặt trực tiếp ở top-level của `app/dashboard/layout.tsx` chặn chunk **Streaming** đầu tiên cho đến khi backend phản hồi `/api/auth/get-session`.
     - `app/providers.tsx` chuyển sang `retry: false` cho toàn bộ query (sau khi bỏ `ApiError`), nên các lỗi mạng thoáng qua hoặc lỗi server `5xx` cũng không còn được tự động retry.
-    - `redirectToLogin()` trong `app/lib/api-client.ts` không có cờ chống gọi lặp, nên khi nhiều query trên cùng một trang đồng thời trả `401`, `window.location.replace("/login")` sẽ bị gọi nhiều lần liên tiếp.
+    - `redirectToLogin()` trong `lib/api-client.ts` không có cờ chống gọi lặp, nên khi nhiều query trên cùng một trang đồng thời trả `401`, `window.location.replace("/login")` sẽ bị gọi nhiều lần liên tiếp.
 
 - [ ] **[P2-6] Thiếu cảnh báo rời trang (`beforeunload`) khi PDF Editor còn thay đổi chưa lưu**
   - **Vị trí:** `features/pdf/hooks/usePdfEditor.ts`
@@ -83,7 +77,7 @@
   - **Vị trí:** `app/dashboard/jobs/page.tsx:53` (`items-eznd`), `features/shelves/components/ItemCard.tsx:44` (`"Editingl"`), `features/shelves/components/InfoList.tsx:62-66` (khi danh sách rỗng ban đầu vẫn hiện `No product match ""`).
 
 - [ ] **[P3-2] Lỗi UX nhỏ & Accessibility ở Modal, Form và Controls**
-  - **Vị trí:** `app/dashboard/@user/page.tsx`, `app/components/DeleteButton.tsx`, `app/components/users/{CreateUserForm,UpdateUserForm}.tsx`, `app/dashboard/jobs/[id]/ShelvesSection.tsx`
+  - **Vị trí:** `app/dashboard/(overview)/@user/page.tsx`, `components/DeleteButton.tsx`, `components/users/{CreateUserForm,UpdateUserForm}.tsx`, `app/dashboard/jobs/[id]/_components/ShelvesSection.tsx`, `app/dashboard/pdf/_components/PdfUploader.tsx`
   - **Vấn đề & tác động:**
     - `@user/page.tsx`: `actionError` bỏ sót `removeMutation.error`; nút `Ban`/`Unban` không disable khi `isPending`.
     - `CreateUserForm`/`UpdateUserForm`: nút `Cancel` không disable khi `isPending`; `DeleteButton` đặt `setIsDeleting(false)` ngoài `finally` và cho phép `Esc` đóng dialog khi đang xóa; `ShelfRow` không reset `name` khi bấm `Rename` và không hỗ trợ `Enter`/`Esc`.
@@ -92,18 +86,18 @@
     - Modal dùng song song 2 cơ chế không đồng nhất: `<dialog>` native (`DeleteButton`, `EditItemModal`) và `<div>` overlay tự dựng thiếu **Accessibility** (`role="dialog"`, `aria-modal`, phím `Esc`) ở `CreateUserForm`, `UpdateUserForm`.
 
 - [ ] **[P3-3] Dependencies thừa, ESLint plugin chưa kích hoạt và Dead Code**
-  - **Vị trí:** `package.json`, `eslint.config.mjs`, `app/lib/api/users.ts:107-125`, `features/shelves/utils/geometry.ts:14-24`
+  - **Vị trí:** `package.json`, `eslint.config.mjs`, `lib/api/users.ts:72-89`, `features/shelves/utils/geometry.ts:14-24`
   - **Vấn đề & tác động:**
     - `sharp` và `@types/sharp` không còn được dùng sau khi xóa image Route Handler; `@tanstack/react-query-devtools` nằm trong `dependencies` nhưng không import ở đâu.
     - `@tanstack/eslint-plugin-query` cài trong `devDependencies` nhưng chưa khai báo trong `eslint.config.mjs`.
-    - **Dead Code**: `getUser`, `setRole` (`app/lib/api/users.ts`) và `polygonToBBox` (`features/shelves/utils/geometry.ts`) không được gọi ở đâu.
+    - **Dead Code**: `getUser`, `setRole` (`lib/api/users.ts`) và `polygonToBBox` (`features/shelves/utils/geometry.ts`) không được gọi ở đâu.
 
 - [ ] **[P3-4] Không nhất quán về Coding Convention**
-  - **Vị trí:** Rải rác trong `app/` và `features/`
+  - **Vị trí:** Rải rác trong `app/`, `components/`, `lib/` và `features/`
   - **Vấn đề & tác động:**
     - Tên file `EditItemModal.tsx` không khớp tên component export `ItemEditModal` / `ItemEditModalProps`; tên hàm API lệch nhau (`getProductsApi`, `pdfPageUrl`/`pdfThumbUrl` so với `list*`/`get*`).
-    - Trộn 3 kiểu form submit event (`React.SubmitEvent`, `React.FormEvent`, `FormEvent`); lặp định nghĩa `Point` (`pdf.ts` vs `shelf.ts`), `User`, `formatTotalPages`, chuỗi `toLocaleString("en-GB")` và lặp khối `try/catch/finally` ở `LoginForm.tsx` (`handleSubmit` / `handleGuestLogin`); hardcode TanStack Query keys rải rác.
-    - `app/lib/config.ts` bỏ `.trim()` và bỏ xóa dấu `/` dư ở cuối `NEXT_PUBLIC_API_URL` (có thể tạo URL chứa `//` nếu `.env` có trailing slash).
+    - Trộn 3 kiểu form submit event (`React.SubmitEvent`, `React.FormEvent`, `FormEvent`); lặp định nghĩa `Point` (`pdf.ts` vs `shelf.ts`), `User`, `formatTotalPages`, chuỗi `toLocaleString("en-GB")` và lặp khối `try/catch/finally` ở `components/auth/LoginForm.tsx` (`handleSubmit` / `handleGuestLogin`); hardcode TanStack Query keys rải rác.
+    - `lib/config.ts` bỏ `.trim()` và bỏ xóa dấu `/` dư ở cuối `NEXT_PUBLIC_API_URL` (có thể tạo URL chứa `//` nếu `.env` có trailing slash).
     - `/* eslint-disable @next/next/no-img-element */` tắt toàn file ở 3 file không ghi lý do; comment trộn ngôn ngữ; trang `/login` và `/register` lặp nguyên khối layout wrapper, chưa có `metadata` cho các trang con.
 
 ---

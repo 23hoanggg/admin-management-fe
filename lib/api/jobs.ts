@@ -1,6 +1,4 @@
-import type { ShelfItem } from "@/features/shelves/types/shelf";
-import { apiFetch } from "@/app/lib/api-client";
-import { API_URL } from "@/app/lib/config";
+import { apiFetch } from "@/lib/api-client";
 
 export interface Job {
   id: string;
@@ -15,23 +13,6 @@ export interface Job {
 export interface CreateJobInput {
   name: string;
   description?: string;
-}
-
-export interface EditorImage {
-  storageKey: string;
-  width: number;
-  height: number;
-}
-
-export interface EditorData {
-  image: EditorImage;
-  items: ShelfItem[];
-}
-
-export interface UpdateItemInput {
-  name?: string;
-  shelfDigit?: string;
-  polygon?: { x: number; y: number }[];
 }
 
 export interface Shelf {
@@ -78,36 +59,6 @@ export async function updateJob(
 
 export async function deleteJob(id: string): Promise<void> {
   await apiFetch(`/jobs/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
-
-// --- Shelf Editor ---
-
-export async function getJobEditor(id: string): Promise<EditorData> {
-  const response = await apiFetch(`/jobs/${encodeURIComponent(id)}/editor`);
-  return response.json();
-}
-
-export function jobEditorImageUrl(id: string): string {
-  return `${API_URL}/jobs/${encodeURIComponent(id)}/editor/image`;
-}
-
-export async function updateJobItem(
-  jobId: string,
-  itemId: string,
-  input: UpdateItemInput,
-): Promise<ShelfItem> {
-  const encodedJobId = encodeURIComponent(jobId);
-  const encodedItemId = encodeURIComponent(itemId);
-
-  const response = await apiFetch(
-    `/jobs/${encodedJobId}/items/${encodedItemId}`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    },
-  );
-  return response.json();
 }
 
 // --- Shelves ---

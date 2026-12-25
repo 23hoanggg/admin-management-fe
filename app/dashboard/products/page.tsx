@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getProductsApi } from "@/app/lib/api/products";
-import Pagination from "@/app/components/Pagination";
+import { getProductsApi } from "@/lib/api/products";
+import Pagination from "@/components/Pagination";
 
 const PAGE_SIZE = 10;
 

@@ -7,9 +7,9 @@ import {
   listShelves,
   type Shelf,
   updateShelf,
-} from "@/app/lib/api/jobs";
-import DeleteButton from "@/app/components/DeleteButton";
-import StatusBadge from "@/app/components/StatusBadge";
+} from "@/lib/api/jobs";
+import DeleteButton from "@/components/DeleteButton";
+import StatusBadge from "@/components/StatusBadge";
 
 // Danh sách kệ của 1 job: ai cũng xem được, chỉ admin đổi tên / xoá
 export default function ShelvesSection({

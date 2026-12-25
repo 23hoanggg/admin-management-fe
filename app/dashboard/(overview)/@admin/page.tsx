@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { authClient } from "@/app/lib/auth-client";
-import { listJobs } from "@/app/lib/api/jobs";
-import { listPdfConversions } from "@/app/lib/api/pdf";
+import { authClient } from "@/lib/auth-client";
+import { listJobs } from "@/lib/api/jobs";
+import { listPdfConversions } from "@/features/pdf";
 
 export default function AdminSlot() {
   const { data: session } = authClient.useSession();

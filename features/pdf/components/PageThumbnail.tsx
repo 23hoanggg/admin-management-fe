@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
-import { pdfThumbUrl } from "@/app/lib/api/pdf";
+import { pdfThumbUrl } from "../api/pdf";
 
 interface PageThumbnailProps {
   conversionId: string;

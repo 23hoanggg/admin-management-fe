@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { authClient } from "@/app/lib/auth-client";
-import { stopImpersonateUser } from "@/app/lib/api/users";
-import { listPdfConversions } from "@/app/lib/api/pdf";
-import StatusBadge from "@/app/components/StatusBadge";
+import { authClient } from "@/lib/auth-client";
+import { stopImpersonateUser } from "@/lib/api/users";
+import { listPdfConversions } from "@/features/pdf";
+import StatusBadge from "@/components/StatusBadge";
 
 export default function ActivitySlot() {
   const router = useRouter();

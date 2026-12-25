@@ -4,15 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { authClient } from "@/app/lib/auth-client";
-import { createUserSchema } from "@/app/lib/schemas/user.schema";
+import { authClient } from "@/lib/auth-client";
+import { loginSchema } from "@/lib/schemas/auth.schema";
 
-export default function RegisterForm() {
+export default function LoginForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -22,12 +20,7 @@ export default function RegisterForm() {
     event.preventDefault();
     setErrorMessage("");
 
-    const result = createUserSchema.safeParse({
-      name,
-      email,
-      username,
-      password,
-    });
+    const result = loginSchema.safeParse({ username, password });
     if (!result.success) {
       setErrorMessage(result.error.issues[0].message);
       return;
@@ -35,9 +28,29 @@ export default function RegisterForm() {
 
     setIsLoading(true);
     try {
-      const { error } = await authClient.signUp.email(result.data);
+      const { error } = await authClient.signIn.username(result.data);
       if (error) {
-        setErrorMessage(error.message ?? "Registration failed.");
+        setErrorMessage(error.message ?? "Sign in failed.");
+        return;
+      }
+
+      // Xoa cache phien cu roi chuyen sang dashboard bang Next.js router (khong reload)
+      queryClient.clear();
+      router.replace("/dashboard");
+    } catch {
+      setErrorMessage("Could not connect to server. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleGuestLogin() {
+    setErrorMessage("");
+    setIsLoading(true);
+    try {
+      const { error } = await authClient.signIn.anonymous();
+      if (error) {
+        setErrorMessage(error.message ?? "Sign in failed.");
         return;
       }
 
@@ -52,41 +65,14 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="text-lg font-semibold">Create account</h2>
+      <h2 className="text-lg font-semibold">Sign in</h2>
 
       <div>
-        <label htmlFor="register-name" className="label">
-          Full name
-        </label>
-        <input
-          id="register-name"
-          className="input"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          disabled={isLoading}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="register-email" className="label">
-          Email
-        </label>
-        <input
-          id="register-email"
-          type="email"
-          className="input"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          disabled={isLoading}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="register-username" className="label">
+        <label htmlFor="login-username" className="label">
           Username
         </label>
         <input
-          id="register-username"
+          id="login-username"
           className="input"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
@@ -95,11 +81,11 @@ export default function RegisterForm() {
       </div>
 
       <div>
-        <label htmlFor="register-password" className="label">
-          Password (min 8 characters)
+        <label htmlFor="login-password" className="label">
+          Password
         </label>
         <input
-          id="register-password"
+          id="login-password"
           type="password"
           className="input"
           value={password}
@@ -117,13 +103,21 @@ export default function RegisterForm() {
         disabled={isLoading}
         className="btn btn-primary w-full"
       >
-        {isLoading ? "Creating account…" : "Create account"}
+        {isLoading ? "Signing in…" : "Sign in"}
+      </button>
+      <button
+        type="button"
+        disabled={isLoading}
+        onClick={handleGuestLogin}
+        className="btn w-full"
+      >
+        Continue as guest
       </button>
 
       <p className="text-center text-xs text-muted-foreground">
-        Already have an account?{" "}
-        <Link href="/login" replace className="text-foreground underline">
-          Sign in
+        No account?{" "}
+        <Link href="/register" replace className="text-foreground underline">
+          Register
         </Link>
       </p>
     </form>

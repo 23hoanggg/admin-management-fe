@@ -8,13 +8,13 @@ import {
   listUsers,
   removeUser,
   unbanUser,
-} from "@/app/lib/api/users";
-import { authClient } from "@/app/lib/auth-client";
-import CreateUserForm from "@/app/components/users/CreateUserForm";
-import UpdateUserForm from "@/app/components/users/UpdateUserForm";
-import Pagination from "@/app/components/Pagination";
-import StatusBadge from "@/app/components/StatusBadge";
-import DeleteButton from "@/app/components/DeleteButton";
+} from "@/lib/api/users";
+import { authClient } from "@/lib/auth-client";
+import CreateUserForm from "@/components/users/CreateUserForm";
+import UpdateUserForm from "@/components/users/UpdateUserForm";
+import Pagination from "@/components/Pagination";
+import StatusBadge from "@/components/StatusBadge";
+import DeleteButton from "@/components/DeleteButton";
 
 interface User {
   id: string;

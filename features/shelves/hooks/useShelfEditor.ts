@@ -7,7 +7,7 @@ import {
   type EditorData,
   updateJobItem,
   type UpdateItemInput,
-} from "@/app/lib/api/jobs";
+} from "../api/editor";
 
 export function useShelfEditor(jobId: string, items: ShelfItem[]) {
   const queryClient = useQueryClient();

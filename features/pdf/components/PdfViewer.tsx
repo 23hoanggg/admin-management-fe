@@ -1,6 +1,6 @@
 "use client";
 
-import { type PdfPage, pdfPageUrl } from "@/app/lib/api/pdf";
+import { type PdfPage, pdfPageUrl } from "../api/pdf";
 import type { PdfDetail } from "../types/pdf";
 import { usePdfEditor } from "../hooks/usePdfEditor";
 import PdfToolbar from "./PdfToolbar";

@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ShelfEditor } from "@/features/shelves";
-import { getJobEditor, jobEditorImageUrl } from "@/app/lib/api/jobs";
-import { authClient } from "@/app/lib/auth-client";
+import {
+  ShelfEditor,
+  getJobEditor,
+  jobEditorImageUrl,
+} from "@/features/shelves";
+import { authClient } from "@/lib/auth-client";
 
 export default function JobShelvesPage() {
   const { id } = useParams<{ id: string }>();

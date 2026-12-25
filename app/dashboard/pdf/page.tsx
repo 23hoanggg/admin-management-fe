@@ -8,11 +8,11 @@ import {
   getPdfConfig,
   listPdfConversions,
   pdfAnnotatedUrl,
-} from "@/app/lib/api/pdf";
-import Pagination from "@/app/components/Pagination";
-import StatusBadge from "@/app/components/StatusBadge";
-import DeleteButton from "@/app/components/DeleteButton";
-import PdfUploader from "./PdfUploader";
+} from "@/features/pdf";
+import Pagination from "@/components/Pagination";
+import StatusBadge from "@/components/StatusBadge";
+import DeleteButton from "@/components/DeleteButton";
+import PdfUploader from "./_components/PdfUploader";
 
 const PAGE_SIZE = 7;
 

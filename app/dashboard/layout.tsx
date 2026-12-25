@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { verifySession } from "@/app/lib/dal";
+import { verifySession } from "@/lib/dal";
 import Sidebar from "./_components/Sidebar";
 
 interface DashboardLayoutProps {

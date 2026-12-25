@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deletePdfConversion, getPdfConversion } from "@/app/lib/api/pdf";
-import StatusBadge from "@/app/components/StatusBadge";
-import DeleteButton from "@/app/components/DeleteButton";
-import { PdfViewer } from "@/features/pdf";
+import {
+  PdfViewer,
+  deletePdfConversion,
+  getPdfConversion,
+} from "@/features/pdf";
+import StatusBadge from "@/components/StatusBadge";
+import DeleteButton from "@/components/DeleteButton";
 
 function formatTotalPages(totalPages?: number): string {
   if (totalPages === undefined) {

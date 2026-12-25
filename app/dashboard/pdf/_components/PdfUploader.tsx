@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { uploadPdfs, type PdfConfig } from "@/app/lib/api/pdf";
+import { uploadPdfs, type PdfConfig } from "@/features/pdf";
 
 interface PdfUploaderProps {
   config: PdfConfig;
