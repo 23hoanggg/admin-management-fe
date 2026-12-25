@@ -74,7 +74,10 @@ export function useShelfEditor(jobId: string, initialItems: ShelfItem[]) {
     );
   };
 
-  const closeInfo = () => setInfoId(null);
+  const closeInfo = () => {
+    mutation.reset();
+    setInfoId(null);
+  };
 
   return {
     items,

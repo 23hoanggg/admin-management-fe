@@ -61,11 +61,15 @@ export default function ImageArea({
     return { x: transformed.x, y: transformed.y };
   };
 
+  const editingId = draft ? selectedId : null;
+
   const unselectedItems = items.filter(
-    (item) => item.id && item.id !== selectedId,
+    (item) => item.id && item.id !== editingId,
   );
 
-  const selectedItem = items.find((item) => item.id === selectedId);
+  const selectedItem = editingId
+    ? items.find((item) => item.id === editingId)
+    : undefined;
 
   return (
     <div className="relative flex-1 bg-muted p-2 flex items-center justify-center overflow-auto h-[50vh] sm:h-[55vh] md:h-full w-full">
@@ -89,7 +93,7 @@ export default function ImageArea({
               item.polygon.length === 4
                 ? item.polygon
                 : bboxToPolygon(item.bbox);
-            const state = getPolygonState(item.id, selectedId, matchedIds);
+            const state = getPolygonState(item.id, editingId, matchedIds);
 
             return (
               <g

@@ -1,5 +1,5 @@
 import type { ShelfItem } from "@/features/shelves/types/shelf";
-
+import { apiFetch } from "@/app/lib/api-client";
 import { API_URL } from "@/app/lib/config";
 
 export interface Job {
@@ -28,128 +28,10 @@ export interface EditorData {
   items: ShelfItem[];
 }
 
-// GET /jobs: list jobs
-export async function listJobs(): Promise<Job[]> {
-  const response = await fetch(`${API_URL}/jobs`, {
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not load jobs: ${response.status}`);
-  }
-
-  return response.json() as Promise<Job[]>;
-}
-
-// GET /jobs/:id: job detail
-export async function getJob(id: string): Promise<Job> {
-  const response = await fetch(`${API_URL}/jobs/${encodeURIComponent(id)}`, {
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not load job: ${response.status}`);
-  }
-
-  return response.json() as Promise<Job>;
-}
-
-// POST /jobs: create job
-export async function createJob(input: CreateJobInput): Promise<Job> {
-  const response = await fetch(`${API_URL}/jobs`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(input),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not create job: ${response.status}`);
-  }
-
-  return response.json() as Promise<Job>;
-}
-
-// GET /jobs/:id/editor: image + items for shelf editor
-export async function getJobEditor(id: string): Promise<EditorData> {
-  const response = await fetch(
-    `${API_URL}/jobs/${encodeURIComponent(id)}/editor`,
-    { credentials: "include" },
-  );
-
-  if (!response.ok) {
-    throw new Error(`Could not load editor data: ${response.status}`);
-  }
-
-  return response.json() as Promise<EditorData>;
-}
-
-export function jobEditorImageUrl(id: string): string {
-  return `${API_URL}/jobs/${encodeURIComponent(id)}/editor/image`;
-}
-
 export interface UpdateItemInput {
   name?: string;
   shelfDigit?: string;
   polygon?: { x: number; y: number }[];
-}
-
-// PATCH /jobs/:id/items/:itemId: update 1 item (name, shelf, polygon)
-export async function updateJobItem(
-  jobId: string,
-  itemId: string,
-  input: UpdateItemInput,
-): Promise<ShelfItem> {
-  const response = await fetch(
-    `${API_URL}/jobs/${encodeURIComponent(jobId)}/items/${encodeURIComponent(itemId)}`,
-    {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(`Could not save: ${response.status}`);
-  }
-
-  return response.json() as Promise<ShelfItem>;
-}
-
-// Sửa / xoá job - admin
-
-// PATCH /jobs/:id: update job
-export async function updateJob(
-  id: string,
-  input: { name: string; description: string },
-): Promise<Job> {
-  const response = await fetch(`${API_URL}/jobs/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not update job: ${response.status}`);
-  }
-
-  return response.json() as Promise<Job>;
-}
-
-// DELETE /jobs/:id: delete job
-export async function deleteJob(id: string): Promise<void> {
-  const response = await fetch(`${API_URL}/jobs/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not delete job: ${response.status}`);
-  }
 }
 
 export interface Shelf {
@@ -161,53 +43,96 @@ export interface Shelf {
   updatedAt: string;
 }
 
-function shelfUrl(jobId: string, shelfId?: string) {
-  const base = `${API_URL}/jobs/${encodeURIComponent(jobId)}/shelves`;
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+// --- Jobs ---
+
+export async function listJobs(): Promise<Job[]> {
+  const res = await apiFetch("/jobs");
+  return res.json();
+}
+
+export async function getJob(id: string): Promise<Job> {
+  const res = await apiFetch(`/jobs/${encodeURIComponent(id)}`);
+  return res.json();
+}
+
+export async function createJob(input: CreateJobInput): Promise<Job> {
+  const res = await apiFetch("/jobs", {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  });
+  return res.json();
+}
+
+export async function updateJob(
+  id: string,
+  input: { name: string; description: string },
+): Promise<Job> {
+  const res = await apiFetch(`/jobs/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  });
+  return res.json();
+}
+
+export async function deleteJob(id: string): Promise<void> {
+  await apiFetch(`/jobs/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+// --- Shelf Editor ---
+
+export async function getJobEditor(id: string): Promise<EditorData> {
+  const res = await apiFetch(`/jobs/${encodeURIComponent(id)}/editor`);
+  return res.json();
+}
+
+export function jobEditorImageUrl(id: string): string {
+  return `${API_URL}/jobs/${encodeURIComponent(id)}/editor/image`;
+}
+
+export async function updateJobItem(
+  jobId: string,
+  itemId: string,
+  input: UpdateItemInput,
+): Promise<ShelfItem> {
+  const res = await apiFetch(
+    `/jobs/${encodeURIComponent(jobId)}/items/${encodeURIComponent(itemId)}`,
+    { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(input) },
+  );
+  return res.json();
+}
+
+// --- Shelves ---
+
+function shelfPath(jobId: string, shelfId?: string): string {
+  const base = `/jobs/${encodeURIComponent(jobId)}/shelves`;
   return shelfId ? `${base}/${encodeURIComponent(shelfId)}` : base;
 }
 
-// GET /jobs/:id/shelves: list shelves of a job
 export async function listShelves(jobId: string): Promise<Shelf[]> {
-  const response = await fetch(shelfUrl(jobId), { credentials: "include" });
-
-  if (!response.ok) {
-    throw new Error(`Could not load shelves: ${response.status}`);
-  }
-
-  return response.json() as Promise<Shelf[]>;
+  const res = await apiFetch(shelfPath(jobId));
+  return res.json();
 }
 
-// PATCH /jobs/:id/shelves/:shelfId: update shelf
 export async function updateShelf(
   jobId: string,
   shelfId: string,
   name: string,
 ): Promise<Shelf> {
-  const response = await fetch(shelfUrl(jobId, shelfId), {
+  const res = await apiFetch(shelfPath(jobId, shelfId), {
     method: "PATCH",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ name }),
   });
-
-  if (!response.ok) {
-    throw new Error(`Could not rename shelf: ${response.status}`);
-  }
-
-  return response.json() as Promise<Shelf>;
+  return res.json();
 }
 
-// DELETE /jobs/:id/shelves/:shelfId: delete shelf
 export async function deleteShelf(
   jobId: string,
   shelfId: string,
 ): Promise<void> {
-  const response = await fetch(shelfUrl(jobId, shelfId), {
-    method: "DELETE",
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not delete shelf: ${response.status}`);
-  }
+  await apiFetch(shelfPath(jobId, shelfId), { method: "DELETE" });
 }

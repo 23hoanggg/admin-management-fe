@@ -1,7 +1,6 @@
-"use client";
-
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { verifySession } from "@/app/lib/dal";
+import DashboardShell from "./DashboardShell";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -12,7 +11,7 @@ interface DashboardLayoutProps {
   modal: ReactNode;
 }
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
   sidebar,
   activity,
@@ -20,34 +19,17 @@ export default function DashboardLayout({
   admin,
   modal,
 }: DashboardLayoutProps) {
-  const pathname = usePathname();
-  const isDashboardHome = pathname === "/dashboard";
+  await verifySession();
 
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <aside className="flex w-56 shrink-0 flex-col border-r bg-card">
-        {sidebar}
-      </aside>
-
-      <main className="min-w-0 flex-1 overflow-y-auto p-4">
-        {isDashboardHome ? (
-          <div className="grid h-full min-h-140 grid-cols-[minmax(0,1fr)_minmax(380px,520px)] grid-rows-[minmax(0,1fr)_auto] gap-4">
-            <section className="panel min-h-0 overflow-y-auto">
-              {activity}
-            </section>
-
-            <section className="panel row-span-2 min-h-0 overflow-y-auto">
-              {user}
-            </section>
-
-            <section className="panel">{admin}</section>
-          </div>
-        ) : (
-          <div className="h-full">{children}</div>
-        )}
-      </main>
-
-      {modal}
-    </div>
+    <DashboardShell
+      sidebar={sidebar}
+      activity={activity}
+      user={user}
+      admin={admin}
+      modal={modal}
+    >
+      {children}
+    </DashboardShell>
   );
 }

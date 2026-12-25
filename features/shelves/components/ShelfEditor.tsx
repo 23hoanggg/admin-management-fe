@@ -21,6 +21,14 @@ export default function ShelfEditor({
 }: ShelfEditorProps) {
   const editor = useShelfEditor(jobId, initialItems);
 
+  // canEdit = true
+  const selectedId = canEdit ? editor.selectedId : null;
+  const draft = canEdit ? editor.draft : null;
+  const handleSelect = (id: string | null) => {
+    if (!canEdit) return;
+    editor.handleSelect(id);
+  };
+
   return (
     <div className="flex flex-col md:flex-row h-full w-full p-2 md:p-4 gap-3 md:gap-4 overflow-y-auto md:overflow-hidden">
       {editor.saveError && (
@@ -35,25 +43,25 @@ export default function ShelfEditor({
       <ImageArea
         items={editor.items}
         hoveredId={editor.hoveredId}
-        selectedId={editor.selectedId}
-        draft={canEdit ? editor.draft : null}
+        selectedId={selectedId}
+        draft={draft}
         image={image}
         matchedIds={editor.matchedIds}
         onHover={editor.setHoveredId}
-        onSelect={editor.handleSelect}
+        onSelect={handleSelect}
         onDraftChange={editor.handleDraftChange}
       />
 
       <InfoList
         items={editor.items}
         hoveredId={editor.hoveredId}
-        selectedId={editor.selectedId}
+        selectedId={selectedId}
         isSaving={editor.isSaving}
         query={editor.query}
         onQueryChange={editor.setQuery}
         matchedIds={editor.matchedIds}
         onHover={editor.setHoveredId}
-        onSelect={editor.handleSelect}
+        onSelect={handleSelect}
         onSave={editor.handleSave}
         onCancel={editor.handleCancel}
         onEditInfo={editor.setInfoId}
@@ -64,6 +72,8 @@ export default function ShelfEditor({
         <EditItemModal
           key={editor.infoItem.id}
           item={editor.infoItem}
+          isSaving={editor.isSaving}
+          error={editor.saveError}
           onSave={editor.handleSaveInfo}
           onClose={editor.closeInfo}
         />
