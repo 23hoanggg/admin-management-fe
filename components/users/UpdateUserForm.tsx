@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateUser, type UpdateUserInput } from "@/lib/api/users";
 import { updateUserSchema } from "@/lib/schemas/user.schema";
@@ -60,7 +60,6 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
       setErrorMessage(error.message);
     },
 
-    // Chay o onSettled de dong bo lai danh sach user ngay ca khi buoc 1 (updateUser) xong nhung buoc 2 (doi mat khau) loi
     onSettled: (updated) => {
       if (updated === false) return;
       queryClient.invalidateQueries({
@@ -68,6 +67,17 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
       });
     },
   });
+
+  // Cho phep dong modal bang phim Esc khi khong dang luu
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !updateMutation.isPending) {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [updateMutation.isPending, onClose]);
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -148,7 +158,12 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
         )}
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="btn">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={updateMutation.isPending}
+            className="btn"
+          >
             Cancel
           </button>
           <button

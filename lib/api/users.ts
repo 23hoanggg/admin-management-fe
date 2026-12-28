@@ -83,23 +83,6 @@ export async function removeUser(userId: string) {
   return data;
 }
 
-export async function getUser(userId: string) {
-  const { data, error } = await authClient.admin.getUser({
-    query: { id: userId },
-  });
-  checkError(error);
-  return data;
-}
-
-export async function setRole(userId: string) {
-  const { data, error } = await authClient.admin.setRole({
-    userId,
-    role: "admin",
-  });
-  checkError(error);
-  return data;
-}
-
 export async function updateUser(userId: string, input: UpdateUserInput) {
   const updateData: Record<string, string> = {};
   if (input.name !== undefined) updateData.name = input.name;

@@ -41,7 +41,7 @@ export default function ItemCard({
         <div className="flex items-center gap-2">
           {canEdit && isSelected && (
             <span className="text-xs font-medium text-muted-foreground border px-1.5 py-0.5 rounded tabular-nums">
-              Editingl
+              Editing
             </span>
           )}
           {canEdit && (

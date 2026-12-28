@@ -144,8 +144,10 @@ function ShelfRow({
                 <button
                   type="button"
                   className="btn btn-sm"
+                  disabled={renameMutation.isPending}
                   onClick={() => {
                     setName(shelf.name);
+                    renameMutation.reset();
                     setIsEditing(false);
                   }}
                 >
@@ -156,7 +158,12 @@ function ShelfRow({
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => setIsEditing(true)}
+                onClick={() => {
+                  // Dong bo lai ten moi nhat tu server truoc khi mo form sua
+                  setName(shelf.name);
+                  renameMutation.reset();
+                  setIsEditing(true);
+                }}
               >
                 Rename
               </button>

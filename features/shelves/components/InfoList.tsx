@@ -63,7 +63,9 @@ export default function InfoList({
       <div className="space-y-2 overflow-y-auto">
         {!selectedId && displayItems.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-6">
-            No product match &quot;{query}&quot;
+            {query.trim() !== ""
+              ? `No product match "${query}"`
+              : "No items yet."}
           </p>
         )}
 

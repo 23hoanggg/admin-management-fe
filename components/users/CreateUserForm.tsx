@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createUser } from "@/lib/api/users";
 import { createUserSchema } from "@/lib/schemas/user.schema";
@@ -28,6 +28,17 @@ export default function CreateUserForm({ onClose }: CreateUserFormProps) {
       setErrorMessage(error.message);
     },
   });
+  // Cho phep dong modal bang phim Esc khi khong dang gui request
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !createMutation.isPending) {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [createMutation.isPending, onClose]);
+
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
@@ -110,7 +121,12 @@ export default function CreateUserForm({ onClose }: CreateUserFormProps) {
         )}
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="btn">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={createMutation.isPending}
+            className="btn"
+          >
             Cancel
           </button>
           <button

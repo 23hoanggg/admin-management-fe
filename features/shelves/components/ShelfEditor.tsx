@@ -38,7 +38,7 @@ export default function ShelfEditor({
 
   return (
     <div className="flex flex-col md:flex-row h-full w-full p-2 md:p-4 gap-3 md:gap-4 overflow-y-auto md:overflow-hidden">
-      {editor.saveError && (
+      {editor.saveError && !editor.infoItem && (
         <div
           role="alert"
           className="fixed top-4 right-4 z-50 flex items-center gap-3 rounded-md border bg-card px-4 py-2 text-sm text-destructive shadow-md"
@@ -79,7 +79,7 @@ export default function ShelfEditor({
         onSelect={handleSelect}
         onSave={editor.handleSave}
         onCancel={editor.handleCancel}
-        onEditInfo={editor.setInfoId}
+        onEditInfo={editor.openInfo}
         canEdit={canEdit}
       />
 

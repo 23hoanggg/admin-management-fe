@@ -11,18 +11,6 @@ export function bboxToPolygon(bbox: BoundingBox): Polygon {
   ];
 }
 
-export function polygonToBBox(polygon: Polygon): BoundingBox {
-  const xs = polygon.map((point) => point.x);
-  const ys = polygon.map((point) => point.y);
-
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-
-  return [minX, minY, maxX - minX, maxY - minY];
-}
-
 export function clampPoint(
   point: Point,
   imageWidth: number,

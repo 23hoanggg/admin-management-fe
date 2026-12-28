@@ -23,6 +23,7 @@ export default function DeleteButton({
   }
 
   function closeDialog() {
+    if (isDeleting) return;
     dialogRef.current?.close();
   }
 
@@ -30,11 +31,12 @@ export default function DeleteButton({
     setIsDeleting(true);
     try {
       await onConfirm();
-      closeDialog();
+      dialogRef.current?.close();
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setIsDeleting(false);
     }
-    setIsDeleting(false);
   }
 
   return (
@@ -50,6 +52,11 @@ export default function DeleteButton({
 
       <dialog
         ref={dialogRef}
+        onCancel={(event) => {
+          if (isDeleting) {
+            event.preventDefault();
+          }
+        }}
         className="panel m-auto w-full max-w-sm p-5 text-left backdrop:bg-black/40"
       >
         <h2 className="font-semibold">Delete &quot;{itemName}&quot;?</h2>

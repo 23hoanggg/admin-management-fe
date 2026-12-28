@@ -1,13 +1,18 @@
 import { API_URL } from "./config";
 
+let isRedirectingToLogin = false;
+
 export function redirectToLogin(): void {
   if (typeof window === "undefined") {
     return;
   }
 
-  if (window.location.pathname !== "/login") {
-    window.location.replace("/login");
+  if (isRedirectingToLogin || window.location.pathname === "/login") {
+    return;
   }
+
+  isRedirectingToLogin = true;
+  window.location.replace("/login");
 }
 
 async function getErrorMessage(response: Response): Promise<string> {

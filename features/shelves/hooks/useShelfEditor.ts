@@ -87,6 +87,11 @@ export function useShelfEditor(jobId: string, items: ShelfItem[]) {
     );
   };
 
+  const openInfo = (id: string) => {
+    mutation.reset();
+    setInfoId(id);
+  };
+
   const closeInfo = () => {
     mutation.reset();
     setInfoId(null);
@@ -105,7 +110,7 @@ export function useShelfEditor(jobId: string, items: ShelfItem[]) {
     clearSaveError: () => mutation.reset(),
     setHoveredId,
     setQuery,
-    setInfoId,
+    openInfo,
     handleSelect,
     handleDraftChange,
     handleSave,

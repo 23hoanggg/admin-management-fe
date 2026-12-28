@@ -72,7 +72,10 @@ export default function UserSlot() {
   });
 
   const actionError =
-    impersonateMutation.error ?? banMutation.error ?? unbanMutation.error;
+    impersonateMutation.error ??
+    banMutation.error ??
+    unbanMutation.error ??
+    removeMutation.error;
 
   if (!isAdmin) {
     return (
@@ -150,6 +153,7 @@ export default function UserSlot() {
                   <button
                     type="button"
                     className="btn btn-sm"
+                    disabled={unbanMutation.isPending}
                     onClick={() => unbanMutation.mutate(user.id)}
                   >
                     Unban
@@ -158,6 +162,7 @@ export default function UserSlot() {
                   <button
                     type="button"
                     className="btn btn-sm"
+                    disabled={banMutation.isPending}
                     onClick={() => banMutation.mutate(user.id)}
                   >
                     Ban

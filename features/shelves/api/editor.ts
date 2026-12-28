@@ -19,7 +19,6 @@ export interface UpdateItemInput {
   polygon?: { x: number; y: number }[];
 }
 
-// API danh rieng cho Shelf Editor (dat trong features/shelves de cat vong phu thuoc voi lib/api/jobs)
 export async function getJobEditor(id: string): Promise<EditorData> {
   const response = await apiFetch(`/jobs/${encodeURIComponent(id)}/editor`);
   return response.json();

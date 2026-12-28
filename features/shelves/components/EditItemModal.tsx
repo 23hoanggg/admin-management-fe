@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ShelfItem } from "../types/shelf";
 
-interface ItemEditModalProps {
+interface EditItemModalProps {
   item: ShelfItem;
   isSaving?: boolean;
   error?: string | null;
@@ -11,13 +11,13 @@ interface ItemEditModalProps {
   onClose: () => void;
 }
 
-export default function ItemEditModal({
+export default function EditItemModal({
   item,
   isSaving = false,
   error = null,
   onSave,
   onClose,
-}: ItemEditModalProps) {
+}: EditItemModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(item.name ?? "");
   const [shelfDigit, setShelfDigit] = useState(String(item.shelfDigit ?? ""));
@@ -26,7 +26,6 @@ export default function ItemEditModal({
   const trimmedShelf = shelfDigit.trim();
   const isValid = trimmedName !== "" && trimmedShelf !== "";
 
-  // Kiem tra dialog.open va dong lai trong cleanup de tranh InvalidStateError o React 19 Strict Mode
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -44,7 +43,6 @@ export default function ItemEditModal({
   return (
     <dialog
       ref={dialogRef}
-      // Xu ly phim Esc qua onCancel (khong dung onClose cua <dialog> de cleanup Strict Mode khong dong nham modal)
       onCancel={(e) => {
         e.preventDefault();
         if (!isSaving) onClose();

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { pdfThumbUrl } from "../api/pdf";
 
 interface PageThumbnailProps {
@@ -15,21 +15,33 @@ export default function PageThumbnail({
 }: PageThumbnailProps) {
   const thumbUrl = pdfThumbUrl(conversionId, pageNumber);
 
-  // Theo doi trang thai theo URL de tu reset khi doi file/trang va hien fallback khi loi
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const hasError = failedUrl === thumbUrl;
   const isLoading = loadedUrl !== thumbUrl && !hasError;
 
+  const handleImgRef = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img || !img.complete) return;
+
+      if (img.naturalWidth > 0) {
+        setLoadedUrl(thumbUrl);
+      } else {
+        setFailedUrl(thumbUrl);
+      }
+    },
+    [thumbUrl],
+  );
+
   let borderClass = "";
   if (isCurrent) {
     borderClass = "border-2 border-foreground";
   }
 
-  let imageClass = "block";
+  let imageClass = "block opacity-100";
   if (isLoading) {
-    imageClass = "hidden";
+    imageClass = "absolute inset-0 opacity-0";
   }
 
   if (hasError) {
@@ -43,19 +55,20 @@ export default function PageThumbnail({
   }
 
   return (
-    <>
+    <div className="relative w-full">
       {isLoading && (
         <div
           className={`aspect-3/4 w-full animate-pulse border bg-gray-200 ${borderClass}`}
         />
       )}
       <img
+        ref={handleImgRef}
         src={thumbUrl}
         alt={`Page ${pageNumber}`}
         onLoad={() => setLoadedUrl(thumbUrl)}
         onError={() => setFailedUrl(thumbUrl)}
         className={`w-full border bg-card ${borderClass} ${imageClass}`}
       />
-    </>
+    </div>
   );
 }

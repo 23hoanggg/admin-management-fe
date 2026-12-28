@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { saveAddedBoxes, updatePdfDetail } from "../api/pdf";
 import type {
@@ -37,6 +37,21 @@ export function usePdfEditor(
   const listDetails = shownDetails.filter((detail) => detail.boxes.length > 0);
   const selectedKey = selected?.outputKey ?? null;
   const hasUnsavedChanges = draft !== null;
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return;
+    }
+
+    function handleBeforeUnload(event: BeforeUnloadEvent): void {
+      event.preventDefault();
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [hasUnsavedChanges]);
 
   // chuyen trang
   function goToPage(nextPage: number): void {
