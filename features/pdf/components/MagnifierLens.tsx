@@ -28,30 +28,20 @@ export default function MagnifierLens({
     mouseY: 0,
   });
 
-  const handleMouseEnter = (e: MouseEvent<HTMLDivElement>) => {
-    const { width, height } = e.currentTarget.getBoundingClientRect();
-    setImageSize({ width, height });
-    setZoomable(true);
-    updatePosition(e);
-  };
+  // Cập nhật kích thước ảnh và tọa độ kính lúp theo vị trí con trỏ chuột
+  function updatePosition(event: MouseEvent<HTMLDivElement>): void {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const left = rect.left;
+    const top = rect.top;
+    const width = rect.width;
+    const height = rect.height;
 
-  const handleMouseLeave = () => {
-    setZoomable(false);
-  };
-
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    updatePosition(e);
-  };
-
-  const updatePosition = (e: MouseEvent<HTMLDivElement>) => {
-    const { left, top, width, height } =
-      e.currentTarget.getBoundingClientRect();
     if (width !== imageSize.width || height !== imageSize.height) {
-      setImageSize({ width, height });
+      setImageSize({ width: width, height: height });
     }
 
-    const x = e.clientX - left;
-    const y = e.clientY - top;
+    const x = event.clientX - left;
+    const y = event.clientY - top;
 
     setPosition({
       x: -x * ZOOM_LEVEL + MAGNIFIER_SIZE / 2,
@@ -59,23 +49,45 @@ export default function MagnifierLens({
       mouseX: x - MAGNIFIER_SIZE / 2,
       mouseY: y - MAGNIFIER_SIZE / 2,
     });
-  };
+  }
+
+  function handleMouseEnter(event: MouseEvent<HTMLDivElement>): void {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setImageSize({ width: rect.width, height: rect.height });
+    setZoomable(true);
+    updatePosition(event);
+  }
+
+  function handleMouseLeave(): void {
+    setZoomable(false);
+  }
+
+  function handleMouseMove(event: MouseEvent<HTMLDivElement>): void {
+    updatePosition(event);
+  }
+
+  let lensDisplay = "none";
+  if (zoomable) {
+    lensDisplay = "block";
+  }
 
   return (
     <>
-      {/* overlay page */}
+      {/* Lớp phủ bắt sự kiện chuột trên toàn bộ trang ảnh */}
       <div
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
-        onPointerDown={(e) => e.stopPropagation()}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+        }}
         className="absolute inset-0 z-40 cursor-zoom-in"
       />
 
-      {/* zoom lens */}
+      {/* Khung tròn kính lúp phóng to */}
       <div
         style={{
-          display: zoomable ? "block" : "none",
+          display: lensDisplay,
           top: `${position.mouseY}px`,
           left: `${position.mouseX}px`,
           width: `${MAGNIFIER_SIZE}px`,

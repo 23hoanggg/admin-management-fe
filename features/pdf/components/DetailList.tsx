@@ -9,7 +9,7 @@ interface DetailListProps {
   onSelect: (key: string) => void;
 }
 
-// danh sach card
+// Danh sách thẻ chi tiết bên phải
 export default function DetailList({
   details,
   hoveredKey,
@@ -27,16 +27,18 @@ export default function DetailList({
 
   return (
     <>
-      {details.map((detail) => (
-        <DetailCard
-          key={detail.outputKey}
-          detail={detail}
-          isHovered={hoveredKey === detail.outputKey}
-          isSelected={selectedKey === detail.outputKey}
-          onHover={onHover}
-          onSelect={onSelect}
-        />
-      ))}
+      {details.map((detail) => {
+        return (
+          <DetailCard
+            key={detail.outputKey}
+            detail={detail}
+            isHovered={hoveredKey === detail.outputKey}
+            isSelected={selectedKey === detail.outputKey}
+            onHover={onHover}
+            onSelect={onSelect}
+          />
+        );
+      })}
     </>
   );
 }

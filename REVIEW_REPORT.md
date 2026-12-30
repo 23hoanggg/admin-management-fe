@@ -1,25 +1,107 @@
 # Code Review Report — `admin-fe`
 
-- **Cập nhật lần cuối:** 2026-12-27
-- **Trạng thái mã nguồn:** Nhánh `main` (commit `96c7d38` + working tree hiện tại: hoàn tất dọn dẹp `[P3-1]` và `[P3-2]`)
+- **Cập nhật lần cuối:** 2026-12-30
+- **Trạng thái mã nguồn:** Nhánh `main`
 - **Kiểm tra tĩnh:** `pnpm lint` (đã bật `@tanstack/eslint-plugin-query`, 0 lỗi), `pnpm exec tsc --noEmit` (0 lỗi)
-- **Nguyên tắc báo cáo:** Chỉ ghi nhận vấn đề, vị trí và tác động (Issues Only — không kèm giải pháp); phạm vi đánh giá bám sát quy mô một ứng dụng admin nội bộ trên Next.js 16 + React 19 + TanStack Query v5 + Better Auth.
+- **Nguyên tắc báo cáo:** Chỉ ghi nhận vấn đề, vị trí và tác động (Issues Only — không kèm giải pháp); tách biệt hoàn toàn **Review Stage 1** (đã hoàn tất) và **Review Stage 2** (đánh giá độc lập theo hướng tận dụng cơ chế sẵn có của Next.js 16 / React 19 / HTML native / TanStack Query v5).
 
 ---
 
-## Tổng quan Checklist
+## Tổng quan theo Stage
 
-| Nhóm | Đã xử lý (`[x]`) | Còn lại (`[ ]`) | Trọng tâm |
-| :--- | :---: | :---: | :--- |
-| **Resolved** | 25 | — | Đã xử lý toàn bộ 25/25 hạng mục từ P0 đến P3 |
-| **P0 — Critical** | — | 0 | Đã xử lý hết (0 issue còn lại) |
-| **P1 — High** | — | 0 | Đã xử lý hết (0 issue còn lại) |
-| **P2 — Medium** | — | 0 | Đã xử lý hết (0 issue còn lại) |
-| **P3 — Low** | — | 0 | Đã xử lý hết (0 issue còn lại) |
+| Giai đoạn | Đã xử lý (`[x]`) | Còn lại (`[ ]`) | Trạng thái | Phạm vi |
+| :--- | :---: | :---: | :--- | :--- |
+| **Review Stage 1** | 23 | 0 | Hoàn tất | Bảo mật, lỗi cốt lõi (P0/P1), state/data integrity, cấu trúc Next.js, UX & vệ sinh mã nguồn |
+| **Review Stage 2 — High (`S2-H`)** | 1 | 0 | Hoàn tất | Lộ mật khẩu plaintext ra `console.log` trong `CreateUserForm` |
+| **Review Stage 2 — Medium (`S2-M`)** | 4 | 5 | Đang mở | Cross-Origin vs `rewrites`/`redirects`, lặp session waterfall & `fetch` thô ở DAL, App Router conventions, URL `searchParams` & `safePage`, lỗi/polling/ảnh ở trang preview PDF |
+| **Review Stage 2 — Low (`S2-L`)** | 0 | 4 | Đang mở | `not-found` cho dynamic route, phần tử HTML native (`<form>`/`<a>`), `staleTime`/`queryOptions` & query thống kê thừa ở `@admin`, slot `children` rỗng ở `(overview)` |
 
 ---
 
-## Đã xử lý (Resolved)
+## Review Stage 2 — Framework-Native & Simplification (Đang mở: 9 items · Đã xử lý: 5)
+
+> Vòng review độc lập với Stage 1, không ràng buộc vào cấu trúc hiện tại, tập trung vào các vấn đề có thể được xử lý gọn gàng hơn bằng cơ chế tích hợp sẵn của framework và trình duyệt (kèm các regression phát sinh trong quá trình refactor).
+
+### Stage 2 — High (`S2-H`)
+
+- [x] **[S2-H1] Lộ mật khẩu plaintext qua `console.log` trong `CreateUserForm`**
+  - **Đã xử lý:** Đã xóa hoàn toàn hai lệnh `console.log(formData)` và `console.log(result)` trong `components/users/CreateUserForm.tsx`.
+
+### Stage 2 — Medium (`S2-M`)
+
+- [x] **[S2-M1] Parallel Routes trong `(overview)` chưa có sub-route độc lập**
+  - **Đã xử lý:** Bổ sung sub-route độc lập `app/dashboard/(overview)/@activity/preview/[id]/page.tsx` cùng các file `default.tsx` (`(overview)/default.tsx`, `@admin/default.tsx`, `@user/default.tsx`) để giữ nguyên `@user` và `@admin` khi Soft Navigation lẫn Hard Navigation (F5), đồng thời cập nhật active state ở `Sidebar.tsx` và co gọn cột phải kèm `truncate` ở `@user/page.tsx`. *(Phần slot `children` rỗng còn lại được tách riêng sang `[S2-L4]`, các vấn đề phát sinh ở trang preview được ghi nhận tại `[S2-M7]` và `[S2-M8]`.)*
+
+- [ ] **[S2-M2] Tự gọi Cross-Origin API & tự redirect `/` bằng `app/page.tsx` trong khi `next.config.ts` để trống**
+  - **Vị trí:** `next.config.ts`, `app/page.tsx`, `lib/config.ts`, `lib/api-client.ts`, `lib/auth-client.ts`, `features/{shelves,pdf}/api/*`
+  - **Vấn đề & tác động:**
+    - `app/page.tsx` chỉ tồn tại để gọi `redirect("/dashboard")` trong pha render React, bỏ qua khai báo `redirects()` sẵn có ở tầng cấu hình `next.config.ts`.
+    - Toàn bộ request từ trình duyệt đi thẳng Cross-Origin tới `NEXT_PUBLIC_API_URL` (nhúng cứng lúc build, phụ thuộc CORS và cùng host `localhost` để gửi cookie), bỏ qua cơ chế `rewrites()` Same-Origin sẵn có của Next.js; khi tách domain FE/BE, `proxy.ts` và `lib/dal.ts` có nguy cơ không đọc được cookie phiên.
+
+- [ ] **[S2-M3] Lãng phí kết quả `verifySession()` ở `DashboardLayout` gây lặp request `useSession()` và tự `fetch` thô trong `lib/dal.ts`**
+  - **Vị trí:** `app/dashboard/layout.tsx:12`, `lib/dal.ts:31-45`, `app/dashboard/(overview)/@activity/layout.tsx:16-20`, `app/dashboard/(overview)/@{activity,admin,user}/page.tsx`, `app/dashboard/jobs/[id]/page.tsx:19`, `app/dashboard/jobs/[id]/shelves/page.tsx:15`
+  - **Vấn đề & tác động:**
+    - `DashboardLayout` gọi `await verifySession()` nhưng bỏ qua giá trị trả về, khiến 6 Client Component con phải gọi tiếp `authClient.useSession()`, tự kiểm tra `enabled: !!session` và lặp lại `session?.user?.role === "admin"` → tạo **Request Waterfall** thừa trên mỗi lần tải trang.
+    - `lib/dal.ts` tự `fetch` thô `/api/auth/get-session`, tự định nghĩa tay `ServerSession` và tự viết điều kiện check kiểu thủ công dù `better-auth` đã có sẵn client `getSession` kèm type và dự án đã cài sẵn `zod`.
+
+- [x] **[S2-M4] Tự quản lý state từng input, `isLoading`, `errorMessage` và `try/catch` thủ công ở các form đơn giản**
+  - **Đã xử lý:** Chuyển `LoginForm.tsx` và `RegisterForm.tsx` sang `useMutation` + `FormData` (bỏ `isLoading`, `errorMessage` state và khối `try/catch/finally` thủ công), đồng thời chuyển `CreateUserForm.tsx` và `UpdateUserForm.tsx` sang `FormData` + `defaultValue` (bỏ 4 `useState` controlled input và `onError` set state thủ công). *(Các regression phát sinh trong đợt refactor được ghi nhận riêng tại `[S2-H1]` và `[S2-M9]`.)*
+
+- [ ] **[S2-M5] Chưa tận dụng các cơ chế sẵn có của App Router (`loading.tsx`, `metadata`, Auth layout & redirect chiều ngược)**
+  - **Vị trí:** `app/dashboard/**`, `app/layout.tsx:16-19`, `app/login/page.tsx:1-11`, `app/register/page.tsx:1-11`, `lib/dal.ts:21-57`, `proxy.ts`
+  - **Vấn đề & tác động:**
+    - `app/login/page.tsx` và `app/register/page.tsx` lặp nguyên khối wrapper `<main className="flex min-h-dvh ..."><div className="panel ...">...</div></main>` giống hệt nhau ở cả 2 file thay vì dùng chung một `layout.tsx` theo cơ chế Route Group.
+    - Người dùng đã có phiên đăng nhập hợp lệ khi truy cập `/login` hoặc `/register` không bị chuyển hướng ngược về `/dashboard` (vẫn thấy form đăng nhập/đăng ký); đồng thời `lib/dal.ts` hiện chỉ có `verifySession()` (luôn bắt buộc redirect `/login`), chưa tách hàm đọc session tùy chọn để kiểm tra phiên thật phía server (nếu kiểm tra ngược ở `proxy.ts` chỉ dựa trên sự tồn tại của cookie sẽ phát sinh rủi ro **Redirect Loop** khi cookie đã hết hạn).
+    - Toàn bộ nhánh `/dashboard/**` là Client Component nên không khai báo được `metadata` dù `app/layout.tsx` đã định nghĩa `title.template: "%s · Management"`; không có `loading.tsx` nên Next.js bỏ qua **Partial Prefetching** cho Dynamic Routes.
+
+- [ ] **[S2-M6] Nháy 1 nhịp bảng rỗng do `.slice()` dùng `page` chưa kẹp & lưu filter/page ở `useState` thay vì URL `searchParams`**
+  - **Vị trí:** `app/dashboard/jobs/page.tsx:46-47`, `app/dashboard/products/page.tsx:28-31`, `components/Pagination.tsx:17-23`, `app/dashboard/pdf/page.tsx:28-31`, `app/dashboard/(overview)/@user/page.tsx:30`
+  - **Vấn đề & tác động:**
+    - Tại `jobs/page.tsx:46-47` và `products/page.tsx:28-31`, phép cắt `slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)` dùng trực tiếp `page` trước khi kẹp theo `totalPages`. Vì `Pagination.tsx` chỉ kéo `page` về `totalPages` bên trong `useEffect` (chạy **sau** khi render xong), mỗi khi tổng số mục giảm xuống dưới trang hiện tại, bảng bị nháy 1 khung hình rỗng (`No jobs yet.` / `No products found.`) trước khi tự nhảy về trang cuối hợp lệ.
+    - Trạng thái `page`, `status`, `search` chỉ nằm trong `useState` cục bộ nên bị mất khi bấm **Back** từ trang chi tiết hoặc F5, bỏ qua cơ chế **URL State (`searchParams`)** có sẵn của trình duyệt/Next.js.
+
+- [x] **[S2-M7] Thanh phiên đăng nhập (`Sign out` / `Stop impersonating`) biến mất khi mở `/dashboard/preview/[id]`**
+  - **Đã xử lý:** Đưa thanh tiêu đề `Activity`, thông tin phiên đăng nhập, nút `Stop impersonating`, nút `Sign out` và hiển thị lỗi thao tác lên `app/dashboard/(overview)/@activity/layout.tsx`, đồng thời hạ sub-header của `@activity/preview/[id]/page.tsx` thành thanh điều hướng phụ (`<h3>`), giúp thanh tài khoản luôn hiện diện ổn định khi chuyển đổi giữa `/dashboard` và `/dashboard/preview/[id]`.
+
+- [ ] **[S2-M8] Trang preview `/dashboard/preview/[id]` thiếu polling khi PDF đang xử lý, thiếu fallback ảnh lỗi và vẫn hiển thị `Open editor` khi lỗi**
+  - **Vị trí:** `app/dashboard/(overview)/@activity/preview/[id]/page.tsx:16-21`, `app/dashboard/(overview)/@activity/preview/[id]/page.tsx:45-50`, `app/dashboard/(overview)/@activity/preview/[id]/page.tsx:114-120`
+  - **Vấn đề & tác động:**
+    - Không cấu hình `refetchInterval` như `app/dashboard/pdf/[id]/page.tsx:29-50`; vì mục *Recent PDF files* thường chứa file mới tải lên đang ở trạng thái `PENDING`/`PROCESSING`, màn hình preview bị kẹt ở `"No preview pages available yet."` cho đến khi người dùng tự tải lại trang.
+    - Thẻ `<img>` không có `onError` fallback và không có phản hồi trạng thái đang tải khi chuyển trang `Prev`/`Next` (khác với `PageImage.tsx` và `PageThumbnail.tsx`), dẫn đến hiển thị biểu tượng ảnh vỡ mặc định khi ảnh lỗi hoặc giữ ảnh trang cũ không có tín hiệu phản hồi lúc mạng chậm.
+    - Nút primary `Open editor` vẫn hiển thị bình thường ngay cả khi `isError` (ví dụ truy cập ID không tồn tại `404`), cho phép người dùng bấm tiếp sang `/dashboard/pdf/[id]` cũng lỗi.
+
+- [x] **[S2-M9] Xử lý phím `Esc` và đồng bộ hành vi modal ở 4 component (`EditItemModal`, `DeleteButton`, `CreateUserForm`, `UpdateUserForm`)**
+  - **Đã xử lý:** Chuẩn hóa đồng nhất cả 4 modal dùng native `<dialog>`, bật phím `Esc` để đóng khi không `isPending`/`isDeleting` (luôn chặn lúc đang xử lý request và dùng `event.preventDefault()` ở các modal điều khiển bằng state cha để giữ đồng bộ DOM–React), bật đóng khi bấm backdrop qua `onPointerDown` cho `EditItemModal` và `DeleteButton` (giữ tắt backdrop click ở form nhập liệu `CreateUserForm`/`UpdateUserForm` để tránh mất dữ liệu đang gõ), đồng thời khóa `<input>` + chặn double-submit lúc `isPending`, thêm guard `dialog.open` và gắn `key={editingUser.id}` cho `UpdateUserForm`.
+
+### Stage 2 — Low (`S2-L`)
+
+- [ ] **[S2-L1] Các trang chi tiết `[id]` không kích hoạt `app/not-found.tsx` khi tài nguyên không tồn tại**
+  - **Vị trí:** `app/dashboard/jobs/[id]/page.tsx:46-48`, `app/dashboard/jobs/[id]/shelves/page.tsx:31-35`, `app/dashboard/pdf/[id]/page.tsx:71-73`, `app/dashboard/(overview)/@activity/preview/[id]/page.tsx:56-58`, `app/not-found.tsx`
+  - **Vấn đề & tác động:** Khi truy cập ID không tồn tại (API trả `404`), trang chỉ in một dòng `<p>` màu đỏ rời rạc không có lối quay về và không phân biệt với lỗi `500`/lỗi mạng, trong khi `app/not-found.tsx` đã tồn tại nhưng không được kích hoạt cho các dynamic route.
+
+- [ ] **[S2-L2] Chưa tận dụng đồng nhất phần tử HTML native (`<form>`, `<a>`)**
+  - **Vị trí:** `app/dashboard/jobs/[id]/_components/ShelvesSection.tsx:114-184`, `app/dashboard/pdf/page.tsx:201-214`
+  - **Vấn đề & tác động:**
+    - **Rename ở `ShelvesSection.tsx`**: `<input>` (ở cột 1) và nút `Save` (`type="button"`, ở cột 4) nằm tách rời ngoài thẻ `<form>`, làm mất hành vi nhấn `Enter` để lưu có sẵn của trình duyệt (và cần chú ý quy tắc DOM của `<table>` không cho phép `<form>` bọc ngang qua `<tr>` hay nhiều `<td>`).
+    - **Nút Download ở `app/dashboard/pdf/page.tsx`**: Dùng `<button>` gọi `window.open(...)` bằng JS thay vì thẻ `<a>` HTML chuẩn (lệch với `PdfToolbar.tsx`), làm mất khả năng mở bằng chuột giữa, chuột phải "Save link as" / "Copy link", và cần lưu ý thẻ `<a>` không có thuộc tính `disabled` native cho trạng thái chưa `COMPLETED`.
+    - *(Phần `<dialog>` cho `CreateUserForm.tsx` và `UpdateUserForm.tsx` đã hoàn tất trong `[S2-M9]`.)*
+
+- [ ] **[S2-L3] Chưa cấu hình `staleTime` cho `["pdf", "config"]`, chưa dùng `queryOptions()` & tải dư dữ liệu để đếm ở `@admin`**
+  - **Vị trí:** `app/dashboard/pdf/page.tsx:34-37`, `app/providers.tsx:6-15`, `app/dashboard/(overview)/@admin/page.tsx`, `app/dashboard/**`
+  - **Vấn đề & tác động:**
+    - `configQuery` (`["pdf", "config"]`) dùng **`staleTime`** mặc định là `0`, khiến mỗi lần người dùng quay lại `/dashboard/pdf` hoặc chuyển tab trình duyệt quay về, ứng dụng đều gọi lại `GET /pdf/config` dù cấu hình upload (`maxFiles`, `maxFileSizeMb`, `statuses`) gần như tĩnh trong suốt phiên làm việc.
+    - `queryKey` được viết cứng phân tán bằng mảng chuỗi ở nhiều file thay vì gom cùng `queryFn` qua **`queryOptions()`** có sẵn của TanStack Query v5.
+    - `AdminSlot` tải toàn bộ mảng `listJobs()` chỉ để đọc `.length` và bắn thêm 2 request `listPdfConversions(1, 1)` rời rạc chỉ để đọc `.total`.
+
+- [ ] **[S2-L4] Duy trì slot `children` rỗng (`page.tsx` & `default.tsx` đều `return null`) trong `app/dashboard/(overview)/`**
+  - **Vị trí:** `app/dashboard/(overview)/page.tsx`, `app/dashboard/(overview)/default.tsx`, `app/dashboard/(overview)/layout.tsx:18`
+  - **Vấn đề & tác động:** Cả 3 khu vực nội dung đều đặt trong named slots (`@activity`, `@user`, `@admin`) nên slot ngầm định `children` không render gì mà vẫn phải giữ thêm 2 file rỗng (`page.tsx` và `default.tsx`) chỉ để thỏa mãn quy ước fallback của Parallel Routes khi Hard Navigation.
+
+---
+
+## Review Stage 1 — Core Review & Hardening (Đã hoàn tất: 23/23)
+
+> Lưu trữ kết quả của vòng review đầu tiên (bảo mật, bug cốt lõi, quản lý state/cache, cấu trúc Next.js và vệ sinh mã nguồn). Toàn bộ 23 hạng mục đã được xử lý và kiểm chứng.
 
 - [x] **[Security / Route Handler]** Xóa endpoint không xác thực `app/api/images/[imageName]/route.ts` (lỗ hổng Path Traversal + không check auth + nén AVIF trực tiếp) và ảnh nguồn `storage/images/IMG_6392.jpeg`; chuyển `app/dashboard/jobs/[id]/shelves/page.tsx` sang `jobEditorImageUrl(id)` có `encodeURIComponent(id)`.
 - [x] **[Security / Git]** Gỡ `.env` khỏi Git index và toàn bộ lịch sử commit (cả local `main` lẫn `origin/main`), xóa ngoại lệ `!.env` trong `.gitignore`, bổ sung `.env.example`.
@@ -47,41 +129,20 @@
 
 ---
 
-## P0 — Critical (Cần xử lý trước tiên)
-
-*(Không còn issue P0 nào — toàn bộ mục P0 đã được xử lý.)*
-
----
-
-## P1 — High (Ưu tiên cao)
-
-*(Không còn issue P1 nào — các phần nhỏ còn sót của PDF Save & `MagnifierLens` đã chuyển sang `[P2-6]`.)*
-
----
-
-## P2 — Medium (Ưu tiên trung bình)
-
-*(Không còn issue P2 nào — toàn bộ mục P2 đã được xử lý.)*
-
----
-
-## P3 — Low (Nice-to-have / Dọn kỹ thuật)
-
-*(Không còn issue P3 nào — toàn bộ checklist đã hoàn thành.)*
-
----
-
 ## Giải thích khái niệm & từ khóa quan trọng
 
+* **Request Waterfall**: Hiện tượng các request mạng phải chờ nhau chạy tuần tự (ví dụ server đã kiểm tra session xong nhưng không truyền xuống, khiến client phải gửi lại request session rồi mới bật các query dữ liệu) làm tăng độ trễ tải trang.
+* **Partial Prefetching**: Cơ chế của Next.js App Router cho phép tải trước phần khung chung và UI chờ (`loading.tsx`) của một Dynamic Route ngay khi link xuất hiện trong viewport, giúp chuyển trang phản hồi tức thì thay vì chờ server xử lý xong.
+* **Redirect Loop**: Vòng lặp chuyển hướng vô hạn giữa hai route (ví dụ `/login` đẩy sang `/dashboard` vì thấy còn cookie cũ, còn `/dashboard` xác thực server thấy cookie hết hạn lại đẩy ngược về `/login`).
+* **URL State (`searchParams`)**: Lưu trạng thái lọc, tìm kiếm, phân trang trên query string của URL (ví dụ `?page=2&status=DONE`) thay vì `useState` cục bộ, giúp giữ nguyên trạng thái khi F5, bấm Back hoặc chia sẻ link.
+* **Top Layer & Focus Trap**: *Top Layer* là lớp hiển thị cao nhất do trình duyệt quản lý (khi dùng `<dialog>.showModal()`), luôn nổi trên mọi `z-index` và `overflow: hidden`; *Focus Trap* là hành vi giữ tiêu điểm bàn phím (phím `Tab`) bên trong modal thay vì nhảy ra nền phía sau.
+* **`staleTime` & `queryOptions()`**: Trong TanStack Query, `staleTime` là khoảng thời gian (ms) dữ liệu trong cache được coi là còn "tươi" nên không tự refetch lại khi mount hoặc focus cửa sổ; `queryOptions()` là helper của v5 giúp gom chung `queryKey` và `queryFn` vào một định nghĩa tái sử dụng có kiểm tra kiểu chặt chẽ.
 * **Partial Rendering**: Cơ chế của Next.js App Router chỉ render lại các route segment thay đổi khi chuyển trang client-side; các `layout.tsx` dùng chung phía trên được giữ nguyên và không chạy lại.
 * **Streaming**: Cơ chế gửi từng phần giao diện từ server xuống trình duyệt ngay khi sẵn sàng thay vì chờ toàn bộ các lệnh `await` ở cấp layout hoàn tất.
 * **Parallel Routes & Soft Navigation**: *Parallel Routes* cho phép render đồng thời nhiều slot (`@folder`) trong cùng layout; khi *Soft Navigation* (điều hướng client bằng `<Link>`), slot nào không khớp URL đích sẽ giữ nguyên trạng thái active cũ.
-* **Intercepting Routes**: Quy ước `(.)`, `(..)` cho phép chặn một route khác để hiển thị ngay trong layout hiện tại (như modal) trong khi vẫn đổi URL trên thanh địa chỉ.
 * **Stale State**: Trạng thái cục bộ (local state) đã lỗi thời so với nguồn dữ liệu thật (server hoặc TanStack Query cache).
 * **N+1 Request & Partial Failure**: Gửi nhiều request riêng lẻ lần lượt cho từng phần tử thay vì chỉ gửi phần thay đổi; *Partial Failure* xảy ra khi một request giữa chừng thất bại khiến dữ liệu bị ghi nửa chừng, mất đồng bộ giữa client và server.
 * **Race Condition**: Lỗi xảy ra khi hai thao tác bất đồng bộ diễn ra đan xen (ví dụ người dùng chỉnh sửa tiếp trong lúc request Save cũ đang chờ phản hồi) và kết quả trả về sau ghi đè làm mất thay đổi mới.
-* **Unhandled Promise Rejection**: Một `Promise` bị reject do lỗi mạng/runtime nhưng không có `try/catch` hoặc `.catch()` xử lý.
 * **Hot Path**: Đoạn code thực thi liên tục với tần suất cao (như `mousemove`, `pointermove`), nơi log thừa hoặc re-render toàn cây component gây tụt FPS rõ rệt.
 * **Bidirectional Coupling & Barrel File**: *Bidirectional Coupling* là phụ thuộc hai chiều giữa hai tầng/module (`app/` ↔ `features/`); *Barrel File* (`index.ts`) là điểm export công khai duy nhất của một module để ẩn cấu trúc nội bộ.
-* **Dead Code**: Hàm hoặc đoạn mã tồn tại trong dự án nhưng không bao giờ được gọi.
 * **Accessibility (a11y)**: Mức độ hỗ trợ thao tác bàn phím và công cụ trợ năng (ví dụ phím `Esc`, `role="dialog"`, `aria-modal`, `aria-label`).

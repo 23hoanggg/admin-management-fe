@@ -33,14 +33,19 @@ export default function UserSlot() {
   const [isCreating, setIsCreating] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  const { data: session, refetch: refetchSession } = authClient.useSession();
+  const sessionQuery = authClient.useSession();
+  const session = sessionQuery.data;
+  const refetchSession = sessionQuery.refetch;
   const isAdmin = session?.user?.role === "admin";
 
-  const { data, isPending, isError, error } = useQuery({
+  const usersQuery = useQuery({
     queryKey: ["users", page],
-    queryFn: () => listUsers({ currentPage: page, pageSize: PAGE_SIZE }),
+    queryFn: () => {
+      return listUsers({ currentPage: page, pageSize: PAGE_SIZE });
+    },
     enabled: isAdmin,
   });
+  const usersData = usersQuery.data;
 
   function reloadUsers() {
     queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -97,7 +102,9 @@ export default function UserSlot() {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => setIsCreating(true)}
+          onClick={() => {
+            setIsCreating(true);
+          }}
         >
           New user
         </button>
@@ -110,88 +117,118 @@ export default function UserSlot() {
       )}
 
       <div className="flex-1">
-        {isPending && (
+        {usersQuery.isPending && (
           <p className="p-4 text-sm text-muted-foreground">Loading…</p>
         )}
-        {isError && (
-          <p className="p-4 text-sm text-destructive">{error.message}</p>
+        {usersQuery.isError && (
+          <p className="p-4 text-sm text-destructive">
+            {usersQuery.error.message}
+          </p>
         )}
-        {data?.users.length === 0 && (
+        {usersData?.users.length === 0 && (
           <p className="p-4 text-sm text-muted-foreground">No users found.</p>
         )}
 
         <ul className="divide-y">
-          {data?.users.map((user: User) => (
-            <li key={user.id} className="space-y-2 px-4 py-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-medium">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    @{user.username} · {user.email}
-                  </p>
-                </div>
-                <StatusBadge status={user.banned ? "BANNED" : "ACTIVE"} />
-              </div>
+          {usersData?.users.map((user: User) => {
+            let userStatus = "ACTIVE";
+            if (user.banned) {
+              userStatus = "BANNED";
+            }
 
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  disabled={!!user.banned || impersonateMutation.isPending}
-                  onClick={() => impersonateMutation.mutate(user.id)}
-                >
-                  Impersonate
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => setEditingUser(user)}
-                >
-                  Edit
-                </button>
-                {user.banned ? (
+            return (
+              <li key={user.id} className="space-y-2 px-4 py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{user.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      @{user.username} · {user.email}
+                    </p>
+                  </div>
+                  <StatusBadge status={userStatus} />
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     className="btn btn-sm"
-                    disabled={unbanMutation.isPending}
-                    onClick={() => unbanMutation.mutate(user.id)}
+                    disabled={
+                      Boolean(user.banned) || impersonateMutation.isPending
+                    }
+                    onClick={() => {
+                      impersonateMutation.mutate(user.id);
+                    }}
                   >
-                    Unban
+                    Impersonate
                   </button>
-                ) : (
                   <button
                     type="button"
                     className="btn btn-sm"
-                    disabled={banMutation.isPending}
-                    onClick={() => banMutation.mutate(user.id)}
+                    onClick={() => {
+                      setEditingUser(user);
+                    }}
                   >
-                    Ban
+                    Edit
                   </button>
-                )}
-                <DeleteButton
-                  itemName={user.name}
-                  onConfirm={() => removeMutation.mutateAsync(user.id)}
-                />
-              </div>
-            </li>
-          ))}
+                  {user.banned ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={unbanMutation.isPending}
+                      onClick={() => {
+                        unbanMutation.mutate(user.id);
+                      }}
+                    >
+                      Unban
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={banMutation.isPending}
+                      onClick={() => {
+                        banMutation.mutate(user.id);
+                      }}
+                    >
+                      Ban
+                    </button>
+                  )}
+                  <DeleteButton
+                    itemName={user.name}
+                    onConfirm={() => {
+                      return removeMutation.mutateAsync(user.id);
+                    }}
+                  />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
-      {data && (
+      {usersData && (
         <Pagination
           page={page}
           pageSize={PAGE_SIZE}
-          total={data.total}
+          total={usersData.total}
           onPageChange={setPage}
         />
       )}
 
-      {isCreating && <CreateUserForm onClose={() => setIsCreating(false)} />}
+      {isCreating && (
+        <CreateUserForm
+          onClose={() => {
+            setIsCreating(false);
+          }}
+        />
+      )}
       {editingUser && (
         <UpdateUserForm
+          key={editingUser.id}
           user={editingUser}
-          onClose={() => setEditingUser(null)}
+          onClose={() => {
+            setEditingUser(null);
+          }}
         />
       )}
     </div>

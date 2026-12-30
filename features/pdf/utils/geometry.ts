@@ -3,6 +3,11 @@ import type { BoxCoord, Point, ResizeCorner } from "../types/pdf";
 
 export const MIN_BOX_SIZE = 0.01;
 
+interface PointerClientPosition {
+  clientX: number;
+  clientY: number;
+}
+
 // coord -> css %
 export function boxToStyle(coord: BoxCoord): CSSProperties {
   const x = coord[0];
@@ -18,8 +23,9 @@ export function boxToStyle(coord: BoxCoord): CSSProperties {
   };
 }
 
+// Chuyển tọa độ chuột trên màn hình sang tỷ lệ 0..1 so với kích thước ảnh
 export function mouseToRatio(
-  event: { clientX: number; clientY: number },
+  event: PointerClientPosition,
   imageElement: HTMLElement,
 ): Point {
   const rect = imageElement.getBoundingClientRect();

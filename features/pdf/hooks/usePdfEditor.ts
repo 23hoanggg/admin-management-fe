@@ -33,9 +33,22 @@ export function usePdfEditor(
   const [draft, setDraft] = useState<PdfDetail[] | null>(null);
 
   const baseDetails = getEditableDetails(details);
-  const shownDetails = draft ?? baseDetails;
-  const listDetails = shownDetails.filter((detail) => detail.boxes.length > 0);
-  const selectedKey = selected?.outputKey ?? null;
+
+  // Ưu tiên dùng bản nháp (draft) nếu người dùng đã chỉnh sửa, ngược lại dùng dữ liệu gốc
+  let shownDetails = baseDetails;
+  if (draft !== null) {
+    shownDetails = draft;
+  }
+
+  const listDetails = shownDetails.filter((detail) => {
+    return detail.boxes.length > 0;
+  });
+
+  let selectedKey: string | null = null;
+  if (selected !== null) {
+    selectedKey = selected.outputKey;
+  }
+
   const hasUnsavedChanges = draft !== null;
 
   useEffect(() => {
@@ -97,13 +110,15 @@ export function usePdfEditor(
     setZoom(100);
   }
 
-  // resize box fn
+  // Cập nhật tọa độ khi kéo hoặc đổi kích thước box
   function handleChangeBox(
     outputKey: string,
     index: number,
     coord: BoxCoord,
   ): void {
-    if (saveMutation.isPending) return;
+    if (saveMutation.isPending) {
+      return;
+    }
     const nextDetails = updateDetailBoxCoord(
       shownDetails,
       outputKey,
@@ -113,37 +128,42 @@ export function usePdfEditor(
     setDraft(nextDetails);
   }
 
-  // add box fn
+  // Thêm một box mới do người dùng vẽ tay
   function handleAddBox(coord: BoxCoord): void {
-    if (saveMutation.isPending) return;
+    if (saveMutation.isPending) {
+      return;
+    }
     const newBox: PdfDetail = {
       outputKey: createBoxKey(),
       overall: "NG",
       text: [],
-      boxes: [{ coord, pageId: currentPage - 1 }],
+      boxes: [{ coord: coord, pageId: currentPage - 1 }],
       isAdded: true,
     };
+    // Sao chép toàn bộ phần tử trong shownDetails và nối thêm newBox vào cuối mảng
     setDraft([...shownDetails, newBox]);
     setSelected({ outputKey: newBox.outputKey, index: 0 });
     setMode("view");
   }
 
-  // delete box fn
+  // Xóa một box khỏi danh sách nháp
   function handleDeleteBox(outputKey: string, index: number): void {
-    if (saveMutation.isPending) return;
+    if (saveMutation.isPending) {
+      return;
+    }
     const remaining = removeDetailBox(shownDetails, outputKey, index);
     setDraft(remaining);
     setSelected(null);
   }
 
-  // click card = move to box page
+  // Chọn card ở danh sách bên phải và tự động chuyển tới trang chứa box đó
   function handleSelectCard(outputKey: string): void {
     setMode("view");
 
-    const targetDetail = shownDetails.find(
-      (detail) => detail.outputKey === outputKey,
-    );
-    if (targetDetail && targetDetail.boxes.length > 0) {
+    const targetDetail = shownDetails.find((detail) => {
+      return detail.outputKey === outputKey;
+    });
+    if (targetDetail !== undefined && targetDetail.boxes.length > 0) {
       const targetPage = targetDetail.boxes[0].pageId + 1;
       if (
         targetPage !== currentPage &&
@@ -158,7 +178,7 @@ export function usePdfEditor(
       setSelected(null);
       return;
     }
-    setSelected({ outputKey, index: 0 });
+    setSelected({ outputKey: outputKey, index: 0 });
   }
 
   const saveMutation = useMutation({
@@ -169,20 +189,30 @@ export function usePdfEditor(
 
       const requests: Promise<void>[] = [];
 
-      const runpodDetails = draft.filter((detail) => !detail.isAdded);
+      const runpodDetails = draft.filter((detail) => {
+        return !detail.isAdded;
+      });
       for (const detail of runpodDetails) {
-        const original = baseDetails.find(
-          (item) => !item.isAdded && item.outputKey === detail.outputKey,
-        );
-        if (JSON.stringify(detail.boxes) !== JSON.stringify(original?.boxes)) {
+        const original = baseDetails.find((item) => {
+          return !item.isAdded && item.outputKey === detail.outputKey;
+        });
+        let originalBoxes: PdfDetail["boxes"] | undefined = undefined;
+        if (original !== undefined) {
+          originalBoxes = original.boxes;
+        }
+        if (JSON.stringify(detail.boxes) !== JSON.stringify(originalBoxes)) {
           requests.push(
             updatePdfDetail(conversionId, detail.outputKey, detail.boxes),
           );
         }
       }
 
-      const addedBoxes = draft.filter((detail) => detail.isAdded);
-      const originalAdded = baseDetails.filter((detail) => detail.isAdded);
+      const addedBoxes = draft.filter((detail) => {
+        return detail.isAdded;
+      });
+      const originalAdded = baseDetails.filter((detail) => {
+        return detail.isAdded;
+      });
       if (JSON.stringify(addedBoxes) !== JSON.stringify(originalAdded)) {
         requests.push(saveAddedBoxes(conversionId, addedBoxes));
       }
@@ -208,7 +238,12 @@ export function usePdfEditor(
     },
   });
 
-  // click cancel
+  // Kích hoạt lưu các thay đổi lên server
+  function handleSave(): void {
+    saveMutation.mutate();
+  }
+
+  // Hủy toàn bộ thay đổi chưa lưu
   function handleCancel(): void {
     setDraft(null);
     setSelected(null);
@@ -217,29 +252,29 @@ export function usePdfEditor(
   }
 
   return {
-    currentPage,
-    mode,
-    zoom,
-    selected,
-    selectedKey,
-    hoveredKey,
-    shownDetails,
-    listDetails,
-    hasUnsavedChanges,
+    currentPage: currentPage,
+    mode: mode,
+    zoom: zoom,
+    selected: selected,
+    selectedKey: selectedKey,
+    hoveredKey: hoveredKey,
+    shownDetails: shownDetails,
+    listDetails: listDetails,
+    hasUnsavedChanges: hasUnsavedChanges,
     isSaving: saveMutation.isPending,
     saveError: saveMutation.error,
-    setSelected,
-    setHoveredKey,
-    goToPage,
-    toggleMode,
-    zoomOut,
-    zoomIn,
-    resetZoom,
-    handleChangeBox,
-    handleAddBox,
-    handleDeleteBox,
-    handleSelectCard,
-    handleSave: () => saveMutation.mutate(),
-    handleCancel,
+    setSelected: setSelected,
+    setHoveredKey: setHoveredKey,
+    goToPage: goToPage,
+    toggleMode: toggleMode,
+    zoomOut: zoomOut,
+    zoomIn: zoomIn,
+    resetZoom: resetZoom,
+    handleChangeBox: handleChangeBox,
+    handleAddBox: handleAddBox,
+    handleDeleteBox: handleDeleteBox,
+    handleSelectCard: handleSelectCard,
+    handleSave: handleSave,
+    handleCancel: handleCancel,
   };
 }

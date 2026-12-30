@@ -40,6 +40,10 @@ interface AddedBoxPayloadItem {
   box: PdfBox;
 }
 
+interface UploadPdfsResponse {
+  ids: string[];
+}
+
 export async function getPdfConfig(): Promise<PdfConfig> {
   const response = await apiFetch("/pdf/config");
   return response.json();
@@ -57,7 +61,7 @@ export function pdfThumbUrl(id: string, pageNumber: number): string {
   return `${pdfPageUrl(id, pageNumber)}?thumb=true`;
 }
 
-export async function uploadPdfs(files: File[]): Promise<{ ids: string[] }> {
+export async function uploadPdfs(files: File[]): Promise<UploadPdfsResponse> {
   const formData = new FormData();
   for (const file of files) {
     formData.append("files", file);
@@ -112,7 +116,7 @@ export async function updatePdfDetail(
   await apiFetch(`/pdf/${encodedId}/details/${encodedKey}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ boxes }),
+    body: JSON.stringify({ boxes: boxes }),
   });
 }
 

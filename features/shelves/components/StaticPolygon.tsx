@@ -19,22 +19,43 @@ export default function StaticPolygon({
   onHover,
   onSelect,
 }: StaticPolygonProps) {
-  if (points.length === 0) return null;
+  if (points.length === 0) {
+    return null;
+  }
 
-  const pointsString = points.map((p) => `${p.x},${p.y}`).join(" ");
+  const pointsString = points
+    .map((point) => {
+      return `${point.x},${point.y}`;
+    })
+    .join(" ");
 
-  const strokeColor = isHovered ? "#00FF7F" : isMatched ? "#2C2CFF" : "#ef4444";
-  const fillColor = isHovered
-    ? "rgba(34, 197, 94, 0.25)"
-    : isMatched
-      ? "rgba(59, 130, 246, 0.25)"
-      : "transparent";
+  let strokeColor = "#ef4444";
+  let fillColor = "transparent";
+  if (isHovered) {
+    strokeColor = "#00FF7F";
+    fillColor = "rgba(34, 197, 94, 0.25)";
+  } else if (isMatched) {
+    strokeColor = "#2C2CFF";
+    fillColor = "rgba(59, 130, 246, 0.25)";
+  }
+
+  function handleMouseEnter() {
+    onHover(itemId);
+  }
+
+  function handleMouseLeave() {
+    onHover(null);
+  }
+
+  function handleClick() {
+    onSelect(itemId);
+  }
 
   return (
     <g
-      onMouseEnter={() => onHover(itemId)}
-      onMouseLeave={() => onHover(null)}
-      onClick={() => onSelect(itemId)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onClick={handleClick}
       className="cursor-pointer"
     >
       <polygon

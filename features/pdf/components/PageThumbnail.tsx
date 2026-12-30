@@ -21,11 +21,14 @@ export default function PageThumbnail({
   const hasError = failedUrl === thumbUrl;
   const isLoading = loadedUrl !== thumbUrl && !hasError;
 
+  // Kiểm tra ảnh đã nằm sẵn trong cache trình duyệt hay chưa ngay khi gắn vào DOM
   const handleImgRef = useCallback(
-    (img: HTMLImageElement | null) => {
-      if (!img || !img.complete) return;
+    (imageElement: HTMLImageElement | null) => {
+      if (imageElement === null || !imageElement.complete) {
+        return;
+      }
 
-      if (img.naturalWidth > 0) {
+      if (imageElement.naturalWidth > 0) {
         setLoadedUrl(thumbUrl);
       } else {
         setFailedUrl(thumbUrl);
@@ -65,8 +68,12 @@ export default function PageThumbnail({
         ref={handleImgRef}
         src={thumbUrl}
         alt={`Page ${pageNumber}`}
-        onLoad={() => setLoadedUrl(thumbUrl)}
-        onError={() => setFailedUrl(thumbUrl)}
+        onLoad={() => {
+          setLoadedUrl(thumbUrl);
+        }}
+        onError={() => {
+          setFailedUrl(thumbUrl);
+        }}
         className={`w-full border bg-card ${borderClass} ${imageClass}`}
       />
     </div>

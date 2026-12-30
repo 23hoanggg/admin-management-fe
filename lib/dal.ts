@@ -18,7 +18,7 @@ export interface ServerSession {
   };
 }
 
-export const verifySession = cache(async (): Promise<ServerSession> => {
+async function fetchVerifiedSession(): Promise<ServerSession> {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
@@ -54,4 +54,6 @@ export const verifySession = cache(async (): Promise<ServerSession> => {
   }
 
   return session;
-});
+}
+
+export const verifySession = cache(fetchVerifiedSession);

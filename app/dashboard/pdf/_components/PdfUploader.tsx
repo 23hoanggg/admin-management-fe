@@ -47,14 +47,19 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
     if (fileList === null || uploadMutation.isPending) {
       return;
     }
-    setFiles((prev) => [...prev, ...Array.from(fileList)]);
+    setFiles((previousFiles) => {
+      // Giữ các file đã chọn trước đó và nối thêm file mới
+      return [...previousFiles, ...Array.from(fileList)];
+    });
     setMessage("");
   }
 
   function removeFileAt(indexToRemove: number): void {
-    setFiles((prev) =>
-      prev.filter((_file, currentIndex) => currentIndex !== indexToRemove),
-    );
+    setFiles((previousFiles) => {
+      return previousFiles.filter((_file, currentIndex) => {
+        return currentIndex !== indexToRemove;
+      });
+    });
   }
 
   const validationError = validateSelectedFiles(files, config);
@@ -75,7 +80,9 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
 
       <div className="space-y-3 p-4">
         <label
-          onDragOver={(event) => event.preventDefault()}
+          onDragOver={(event) => {
+            event.preventDefault();
+          }}
           onDrop={(event) => {
             event.preventDefault();
             addFiles(event.dataTransfer.files);
@@ -98,25 +105,29 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
 
         {files.length > 0 && (
           <ul className="divide-y rounded-md border">
-            {files.map((file, index) => (
-              <li
-                key={`${file.name}-${index}`}
-                className="flex items-center justify-between px-3 py-2 text-sm"
-              >
-                <span>{file.name}</span>
-                <span className="flex items-center gap-3 text-xs text-muted-foreground">
-                  {(file.size / 1024 / 1024).toFixed(1)} MB
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={uploadMutation.isPending}
-                    onClick={() => removeFileAt(index)}
-                  >
-                    Remove
-                  </button>
-                </span>
-              </li>
-            ))}
+            {files.map((file, index) => {
+              return (
+                <li
+                  key={`${file.name}-${index}`}
+                  className="flex items-center justify-between px-3 py-2 text-sm"
+                >
+                  <span>{file.name}</span>
+                  <span className="flex items-center gap-3 text-xs text-muted-foreground">
+                    {(file.size / 1024 / 1024).toFixed(1)} MB
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={uploadMutation.isPending}
+                      onClick={() => {
+                        removeFileAt(index);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
 
@@ -136,7 +147,9 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
               type="button"
               className="btn"
               disabled={uploadMutation.isPending}
-              onClick={() => setFiles([])}
+              onClick={() => {
+                setFiles([]);
+              }}
             >
               Clear
             </button>
@@ -144,7 +157,9 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
               type="button"
               className="btn btn-primary"
               disabled={validationError !== "" || uploadMutation.isPending}
-              onClick={() => uploadMutation.mutate(files)}
+              onClick={() => {
+                uploadMutation.mutate(files);
+              }}
             >
               {uploadText}
             </button>

@@ -1,28 +1,51 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateUser, type UpdateUserInput } from "@/lib/api/users";
 import { updateUserSchema } from "@/lib/schemas/user.schema";
 
+interface UpdateUserFormUser {
+  id: string;
+  name: string;
+  email: string;
+  username?: string | null;
+}
+
 interface UpdateUserFormProps {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    username?: string | null;
-  };
+  user: UpdateUserFormUser;
   onClose: () => void;
 }
 
 export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
-  const [name, setName] = useState(user.name ?? "");
-  const [username, setUsername] = useState(user.username ?? "");
-  const [email, setEmail] = useState(user.email ?? "");
-  const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [validationError, setValidationError] = useState("");
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, []);
+
+  function handleDialogCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    if (!updateMutation.isPending) {
+      onClose();
+    }
+  }
 
   const updateMutation = useMutation({
     mutationFn: async (data: UpdateUserInput) => {
@@ -56,42 +79,41 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
       onClose();
     },
 
-    onError: (error: Error) => {
-      setErrorMessage(error.message);
-    },
-
     onSettled: (updated) => {
-      if (updated === false) return;
+      if (updated === false) {
+        return;
+      }
       queryClient.invalidateQueries({
         queryKey: ["users"],
       });
     },
   });
 
-  // Cho phep dong modal bang phim Esc khi khong dang luu
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !updateMutation.isPending) {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [updateMutation.isPending, onClose]);
+  const errorMessage = validationError || updateMutation.error?.message || "";
+
+  let submitButtonLabel = "Save";
+  if (updateMutation.isPending) {
+    submitButtonLabel = "Saving…";
+  }
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage(null);
+    if (updateMutation.isPending) {
+      return;
+    }
+    setValidationError("");
+    updateMutation.reset();
 
+    const formData = new FormData(event.currentTarget);
     const result = updateUserSchema.safeParse({
-      name,
-      username,
-      email,
-      password,
+      name: String(formData.get("name") ?? ""),
+      username: String(formData.get("username") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      password: String(formData.get("password") ?? ""),
     });
 
     if (!result.success) {
-      setErrorMessage(result.error.issues[0].message);
+      setValidationError(result.error.issues[0].message);
       return;
     }
 
@@ -99,11 +121,12 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="panel w-full max-w-sm space-y-4 p-5"
-      >
+    <dialog
+      ref={dialogRef}
+      onCancel={handleDialogCancel}
+      className="panel m-auto w-[calc(100%-2rem)] max-w-sm p-0 text-left backdrop:bg-black/40"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 p-5">
         <h2 className="text-lg font-semibold">Edit user</h2>
 
         <div>
@@ -112,9 +135,11 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
           </label>
           <input
             id="update-name"
+            name="name"
+            defaultValue={user.name ?? ""}
+            autoFocus
+            disabled={updateMutation.isPending}
             className="input"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
           />
         </div>
         <div>
@@ -123,9 +148,10 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
           </label>
           <input
             id="update-username"
+            name="username"
+            defaultValue={user.username ?? ""}
+            disabled={updateMutation.isPending}
             className="input"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
           />
         </div>
         <div>
@@ -134,10 +160,11 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
           </label>
           <input
             id="update-email"
+            name="email"
             type="email"
+            defaultValue={user.email ?? ""}
+            disabled={updateMutation.isPending}
             className="input"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
         <div>
@@ -146,10 +173,10 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
           </label>
           <input
             id="update-password"
+            name="password"
             type="password"
+            disabled={updateMutation.isPending}
             className="input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
           />
         </div>
 
@@ -171,10 +198,10 @@ export default function UpdateUserForm({ user, onClose }: UpdateUserFormProps) {
             disabled={updateMutation.isPending}
             className="btn btn-primary"
           >
-            {updateMutation.isPending ? "Saving…" : "Save"}
+            {submitButtonLabel}
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }

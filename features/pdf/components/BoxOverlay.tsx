@@ -46,7 +46,7 @@ export default function BoxOverlay({
 }: BoxOverlayProps) {
   const colorClass = getBoxColorClass(isSelected, isHovered);
 
-  // view = drawbox + lens
+  // Chế độ chỉ xem (dùng khi đang vẽ box mới hoặc bật kính lúp)
   if (!editable) {
     return (
       <div
@@ -62,16 +62,30 @@ export default function BoxOverlay({
     );
   }
 
-  // edit mode
+  // Chế độ chỉnh sửa: bắt đầu kéo di chuyển box
   function handleMoveStart(event: PointerEvent): void {
     event.stopPropagation();
-    onDragStart?.("move", event);
+    if (onDragStart !== undefined) {
+      onDragStart("move", event);
+    }
+  }
+
+  function handleMouseEnter(): void {
+    if (onHover !== undefined) {
+      onHover(outputKey);
+    }
+  }
+
+  function handleMouseLeave(): void {
+    if (onHover !== undefined) {
+      onHover(null);
+    }
   }
 
   return (
     <div
-      onMouseEnter={() => onHover?.(outputKey)}
-      onMouseLeave={() => onHover?.(null)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       onPointerDown={handleMoveStart}
       className={`absolute cursor-move border-2 ${colorClass}`}
       style={boxToStyle(box.coord)}
@@ -85,7 +99,9 @@ export default function BoxOverlay({
       {isSelected && (
         <button
           type="button"
-          onPointerDown={(event) => event.stopPropagation()}
+          onPointerDown={(event) => {
+            event.stopPropagation();
+          }}
           onClick={onDelete}
           className="absolute top-full right-0 bg-red-600 px-1 text-xs font-bold text-white hover:bg-red-700"
         >
@@ -94,13 +110,19 @@ export default function BoxOverlay({
       )}
 
       {isSelected &&
-        RESIZE_CORNERS.map((corner) => (
-          <ResizeHandle
-            key={corner}
-            corner={corner}
-            onDragStart={(event) => onDragStart?.(corner, event)}
-          />
-        ))}
+        RESIZE_CORNERS.map((corner) => {
+          return (
+            <ResizeHandle
+              key={corner}
+              corner={corner}
+              onDragStart={(event) => {
+                if (onDragStart !== undefined) {
+                  onDragStart(corner, event);
+                }
+              }}
+            />
+          );
+        })}
     </div>
   );
 }

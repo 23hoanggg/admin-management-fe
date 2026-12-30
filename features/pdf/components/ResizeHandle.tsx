@@ -14,7 +14,7 @@ function getCornerCursorClass(corner: ResizeCorner): string {
   return "cursor-nesw-resize";
 }
 
-// resize 4 goc
+// Nút kéo đổi kích thước ở 4 góc của box
 export default function ResizeHandle({
   corner,
   onDragStart,
@@ -31,14 +31,16 @@ export default function ResizeHandle({
 
   const cursorClass = getCornerCursorClass(corner);
 
+  function handlePointerDown(event: PointerEvent): void {
+    event.stopPropagation();
+    onDragStart(event);
+  }
+
   return (
     <div
-      onPointerDown={(event) => {
-        event.stopPropagation();
-        onDragStart(event);
-      }}
+      onPointerDown={handlePointerDown}
       className={`absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-blue-500 bg-white ${cursorClass}`}
-      style={{ left, top }}
+      style={{ left: left, top: top }}
     />
   );
 }

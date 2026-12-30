@@ -3,51 +3,59 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
-import { createUserSchema } from "@/lib/schemas/user.schema";
+import {
+  createUserSchema,
+  type CreateUserInput,
+} from "@/lib/schemas/user.schema";
 
 export default function RegisterForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [validationError, setValidationError] = useState("");
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  function handleRegisterSuccess() {
+    queryClient.clear();
+    router.replace("/dashboard");
+  }
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  const registerMutation = useMutation({
+    mutationFn: async (data: CreateUserInput) => {
+      const signUpResult = await authClient.signUp.email(data);
+      if (signUpResult.error) {
+        throw new Error(signUpResult.error.message ?? "Registration failed.");
+      }
+    },
+    onSuccess: handleRegisterSuccess,
+  });
+
+  const errorMessage = validationError || registerMutation.error?.message || "";
+
+  let submitButtonLabel = "Create account";
+  if (registerMutation.isPending) {
+    submitButtonLabel = "Creating account…";
+  }
+
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage("");
+    setValidationError("");
+    registerMutation.reset();
 
+    const formData = new FormData(event.currentTarget);
     const result = createUserSchema.safeParse({
-      name,
-      email,
-      username,
-      password,
+      name: String(formData.get("name") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      username: String(formData.get("username") ?? ""),
+      password: String(formData.get("password") ?? ""),
     });
+
     if (!result.success) {
-      setErrorMessage(result.error.issues[0].message);
+      setValidationError(result.error.issues[0].message);
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const { error } = await authClient.signUp.email(result.data);
-      if (error) {
-        setErrorMessage(error.message ?? "Registration failed.");
-        return;
-      }
-
-      queryClient.clear();
-      router.replace("/dashboard");
-    } catch {
-      setErrorMessage("Could not connect to server. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    registerMutation.mutate(result.data);
   }
 
   return (
@@ -60,10 +68,9 @@ export default function RegisterForm() {
         </label>
         <input
           id="register-name"
+          name="name"
           className="input"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
         />
       </div>
 
@@ -73,11 +80,10 @@ export default function RegisterForm() {
         </label>
         <input
           id="register-email"
+          name="email"
           type="email"
           className="input"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
         />
       </div>
 
@@ -87,10 +93,9 @@ export default function RegisterForm() {
         </label>
         <input
           id="register-username"
+          name="username"
           className="input"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
         />
       </div>
 
@@ -100,11 +105,10 @@ export default function RegisterForm() {
         </label>
         <input
           id="register-password"
+          name="password"
           type="password"
           className="input"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
         />
       </div>
 
@@ -114,10 +118,10 @@ export default function RegisterForm() {
 
       <button
         type="submit"
-        disabled={isLoading}
+        disabled={registerMutation.isPending}
         className="btn btn-primary w-full"
       >
-        {isLoading ? "Creating account…" : "Create account"}
+        {submitButtonLabel}
       </button>
 
       <p className="text-center text-xs text-muted-foreground">

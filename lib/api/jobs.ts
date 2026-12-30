@@ -15,6 +15,11 @@ export interface CreateJobInput {
   description?: string;
 }
 
+interface UpdateJobInput {
+  name: string;
+  description: string;
+}
+
 export interface Shelf {
   id: string;
   name: string;
@@ -47,7 +52,7 @@ export async function createJob(input: CreateJobInput): Promise<Job> {
 
 export async function updateJob(
   id: string,
-  input: { name: string; description: string },
+  input: UpdateJobInput,
 ): Promise<Job> {
   const response = await apiFetch(`/jobs/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -84,7 +89,7 @@ export async function updateShelf(
   const response = await apiFetch(shelfPath(jobId, shelfId), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name: name }),
   });
   return response.json();
 }

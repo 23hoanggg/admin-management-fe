@@ -9,6 +9,16 @@ import {
   type UpdateItemInput,
 } from "../api/editor";
 
+interface UpdateJobItemParams {
+  id: string;
+  input: UpdateItemInput;
+}
+
+interface ItemInfoChanges {
+  name: string;
+  shelfDigit: string;
+}
+
 export function useShelfEditor(jobId: string, items: ShelfItem[]) {
   const queryClient = useQueryClient();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -16,52 +26,80 @@ export function useShelfEditor(jobId: string, items: ShelfItem[]) {
   const [draft, setDraft] = useState<PolygonDraft | null>(null);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const matchedIds = useMemo(() => getMatchedIds(items, query), [items, query]);
-  const infoItem = items.find((i) => i.id === infoId);
+
+  const matchedIds = useMemo(() => {
+    return getMatchedIds(items, query);
+  }, [items, query]);
+
+  const infoItem = items.find((item) => {
+    return item.id === infoId;
+  });
 
   const mutation = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateItemInput }) =>
-      updateJobItem(jobId, id, input),
-    onSuccess: (saved) => {
-      queryClient.setQueryData<EditorData>(["jobs", jobId, "editor"], (old) => {
-        if (!old) {
-          return old;
-        }
-
-        const updatedItems = old.items.map((item) => {
-          if (item.id === saved.id) {
-            return saved;
+    mutationFn: (params: UpdateJobItemParams) => {
+      return updateJobItem(jobId, params.id, params.input);
+    },
+    onSuccess: (savedItem) => {
+      queryClient.setQueryData<EditorData>(
+        ["jobs", jobId, "editor"],
+        (oldData) => {
+          if (!oldData) {
+            return oldData;
           }
-          return item;
-        });
 
-        return { ...old, items: updatedItems };
-      });
+          const updatedItems = oldData.items.map((item) => {
+            if (item.id === savedItem.id) {
+              return savedItem;
+            }
+            return item;
+          });
+
+          return { ...oldData, items: updatedItems };
+        },
+      );
       queryClient.invalidateQueries({ queryKey: ["jobs", jobId, "editor"] });
     },
   });
 
-  const handleSelect = (id: string | null) => {
+  function handleSelect(id: string | null) {
     if (id === null) {
       setSelectedId(null);
       setDraft(null);
       return;
     }
-    const item = items.find((i) => i.id === id);
-    if (!item) return;
 
-    const points: Polygon =
-      item.polygon.length === 4 ? item.polygon : bboxToPolygon(item.bbox);
+    const foundItem = items.find((item) => {
+      return item.id === id;
+    });
+    if (!foundItem) {
+      return;
+    }
+
+    let points: Polygon;
+    if (foundItem.polygon.length === 4) {
+      points = foundItem.polygon;
+    } else {
+      points = bboxToPolygon(foundItem.bbox);
+    }
+
     setSelectedId(id);
-    setDraft({ itemId: id, points });
-  };
+    setDraft({ itemId: id, points: points });
+  }
 
-  const handleDraftChange = (points: Polygon) => {
-    setDraft((prev) => (prev ? { ...prev, points } : null));
-  };
+  function handleDraftChange(points: Polygon) {
+    setDraft((previousDraft) => {
+      if (!previousDraft) {
+        return null;
+      }
+      return { ...previousDraft, points: points };
+    });
+  }
 
-  const handleSave = () => {
-    if (!draft) return;
+  function handleSave() {
+    if (!draft) {
+      return;
+    }
+
     mutation.mutate(
       { id: draft.itemId, input: { polygon: draft.points } },
       {
@@ -71,51 +109,67 @@ export function useShelfEditor(jobId: string, items: ShelfItem[]) {
         },
       },
     );
-  };
+  }
 
-  const handleCancel = () => {
+  function handleCancel() {
     mutation.reset();
     setDraft(null);
     setSelectedId(null);
-  };
+  }
 
-  const handleSaveInfo = (changes: { name: string; shelfDigit: string }) => {
-    if (!infoId) return;
+  function handleSaveInfo(changes: ItemInfoChanges) {
+    if (!infoId) {
+      return;
+    }
+
     mutation.mutate(
       { id: infoId, input: changes },
-      { onSuccess: () => setInfoId(null) },
+      {
+        onSuccess: () => {
+          setInfoId(null);
+        },
+      },
     );
-  };
+  }
 
-  const openInfo = (id: string) => {
+  function openInfo(id: string) {
     mutation.reset();
     setInfoId(id);
-  };
+  }
 
-  const closeInfo = () => {
+  function closeInfo() {
     mutation.reset();
     setInfoId(null);
-  };
+  }
+
+  function clearSaveError() {
+    mutation.reset();
+  }
+
+  let saveError: string | null = null;
+  if (mutation.isError) {
+    saveError = mutation.error.message;
+  }
 
   return {
-    items,
-    hoveredId,
-    selectedId,
-    draft,
-    query,
-    matchedIds,
-    infoItem,
+    items: items,
+    hoveredId: hoveredId,
+    selectedId: selectedId,
+    draft: draft,
+    query: query,
+    matchedIds: matchedIds,
+    infoItem: infoItem,
     isSaving: mutation.isPending,
-    saveError: mutation.isError ? mutation.error.message : null,
-    clearSaveError: () => mutation.reset(),
-    setHoveredId,
-    setQuery,
-    openInfo,
-    handleSelect,
-    handleDraftChange,
-    handleSave,
-    handleCancel,
-    handleSaveInfo,
-    closeInfo,
+    saveError: saveError,
+    clearSaveError: clearSaveError,
+    setHoveredId: setHoveredId,
+    setQuery: setQuery,
+    openInfo: openInfo,
+    handleSelect: handleSelect,
+    handleDraftChange: handleDraftChange,
+    handleSave: handleSave,
+    handleCancel: handleCancel,
+    handleSaveInfo: handleSaveInfo,
+    closeInfo: closeInfo,
   };
 }

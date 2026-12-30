@@ -12,25 +12,27 @@ import EditJobForm from "./_components/EditJobForm";
 import ShelvesSection from "./_components/ShelvesSection";
 
 export default function JobDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  // Lấy tham số động [id] từ URL hiện tại
+  const params = useParams<{ id: string }>();
+  const id = params.id;
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: session } = authClient.useSession();
+  const sessionQuery = authClient.useSession();
+  const session = sessionQuery.data;
   const isAdmin = session?.user?.role === "admin"; // chỉ admin sửa / xoá
   const [isEditing, setIsEditing] = useState(false);
 
-  const {
-    data: job,
-    isPending,
-    isError,
-    error,
-  } = useQuery({
+  const jobQuery = useQuery({
     queryKey: ["jobs", id],
-    queryFn: () => getJob(id),
+    queryFn: () => {
+      return getJob(id);
+    },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => deleteJob(id),
+    mutationFn: () => {
+      return deleteJob(id);
+    },
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["jobs", id] });
       queryClient.invalidateQueries({ queryKey: ["jobs"], exact: true });
@@ -38,10 +40,14 @@ export default function JobDetailPage() {
     },
   });
 
-  if (isPending)
+  if (jobQuery.isPending) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (isError)
-    return <p className="text-sm text-destructive">{error.message}</p>;
+  }
+  if (jobQuery.isError) {
+    return <p className="text-sm text-destructive">{jobQuery.error.message}</p>;
+  }
+
+  const job = jobQuery.data;
 
   return (
     <div className="space-y-6">
@@ -64,13 +70,17 @@ export default function JobDetailPage() {
               <button
                 type="button"
                 className="btn"
-                onClick={() => setIsEditing(true)}
+                onClick={() => {
+                  setIsEditing(true);
+                }}
               >
                 Edit
               </button>
               <DeleteButton
                 itemName={job.name}
-                onConfirm={() => deleteMutation.mutateAsync()}
+                onConfirm={() => {
+                  return deleteMutation.mutateAsync();
+                }}
               />
             </>
           )}
@@ -84,7 +94,12 @@ export default function JobDetailPage() {
       </div>
 
       {isAdmin && isEditing && (
-        <EditJobForm job={job} onDone={() => setIsEditing(false)} />
+        <EditJobForm
+          job={job}
+          onDone={() => {
+            setIsEditing(false);
+          }}
+        />
       )}
 
       <section className="panel">

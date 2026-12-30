@@ -20,7 +20,7 @@ function getCardColorClass(isSelected: boolean, isHovered: boolean): string {
   return "border-border";
 }
 
-// detail card
+// Thẻ hiển thị thông tin một mục lỗi hoặc box thêm tay
 export default function DetailCard({
   detail,
   isHovered,
@@ -32,13 +32,21 @@ export default function DetailCard({
   const title = getBoxName(detail);
 
   let status = detail.overall;
-  if (detail.isAdded) status = "Added";
+  if (detail.isAdded) {
+    status = "Added";
+  }
 
   return (
     <div
-      onMouseEnter={() => onHover(detail.outputKey)}
-      onMouseLeave={() => onHover(null)}
-      onClick={() => onSelect(detail.outputKey)}
+      onMouseEnter={() => {
+        onHover(detail.outputKey);
+      }}
+      onMouseLeave={() => {
+        onHover(null);
+      }}
+      onClick={() => {
+        onSelect(detail.outputKey);
+      }}
       className={`cursor-pointer rounded-md border p-3 transition-colors ${colorClass}`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -46,11 +54,13 @@ export default function DetailCard({
         <span className="text-xs font-medium text-destructive">{status}</span>
       </div>
 
-      {detail.text.map((line, index) => (
-        <p key={index} className="mt-1 text-sm">
-          {line}
-        </p>
-      ))}
+      {detail.text.map((line, index) => {
+        return (
+          <p key={index} className="mt-1 text-sm">
+            {line}
+          </p>
+        );
+      })}
     </div>
   );
 }

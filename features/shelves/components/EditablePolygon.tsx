@@ -19,56 +19,62 @@ export default function EditablePolygon({
   getSvgPoint,
   onChange,
 }: EditablePolygonProps) {
-  const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [isDraggingPolygon, setIsDraggingPolygon] = useState(false);
   const [lastPointer, setLastPointer] = useState<Point | null>(null);
 
-  // 4 corners
-  const handleCornerPointerDown = (
+  function handleCornerPointerDown(
     index: number,
-    e: React.PointerEvent<SVGCircleElement>,
-  ) => {
-    e.stopPropagation();
-    setDraggingIdx(index);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
+    event: React.PointerEvent<SVGCircleElement>,
+  ) {
+    event.stopPropagation();
+    setDraggingIndex(index);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
 
-  const handleCornerPointerMove = (e: React.PointerEvent<SVGCircleElement>) => {
-    if (draggingIdx === null) return;
+  function handleCornerPointerMove(
+    event: React.PointerEvent<SVGCircleElement>,
+  ) {
+    if (draggingIndex === null) {
+      return;
+    }
 
-    const svgCoords = getSvgPoint(e.clientX, e.clientY);
-    const clamped = clampPoint(svgCoords, imageWidth, imageHeight);
+    const svgCoords = getSvgPoint(event.clientX, event.clientY);
+    const clampedPoint = clampPoint(svgCoords, imageWidth, imageHeight);
 
     const newPoints = [...points] as Polygon;
-    newPoints[draggingIdx] = clamped;
+    newPoints[draggingIndex] = clampedPoint;
     onChange(newPoints);
-  };
+  }
 
-  const handleCornerPointerUp = (e: React.PointerEvent<SVGCircleElement>) => {
-    if (draggingIdx === null) return;
-    setDraggingIdx(null);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+  function handleCornerPointerUp(event: React.PointerEvent<SVGCircleElement>) {
+    if (draggingIndex === null) {
+      return;
     }
-  };
+    setDraggingIndex(null);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
 
-  // Drag polygon
-  const handlePolygonPointerDown = (
-    e: React.PointerEvent<SVGPolygonElement>,
-  ) => {
-    e.stopPropagation();
+  function handlePolygonPointerDown(
+    event: React.PointerEvent<SVGPolygonElement>,
+  ) {
+    event.stopPropagation();
     setIsDraggingPolygon(true);
-    const startPoint = getSvgPoint(e.clientX, e.clientY);
+    const startPoint = getSvgPoint(event.clientX, event.clientY);
     setLastPointer(startPoint);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
 
-  const handlePolygonPointerMove = (
-    e: React.PointerEvent<SVGPolygonElement>,
-  ) => {
-    if (!isDraggingPolygon || !lastPointer) return;
+  function handlePolygonPointerMove(
+    event: React.PointerEvent<SVGPolygonElement>,
+  ) {
+    if (!isDraggingPolygon || !lastPointer) {
+      return;
+    }
 
-    const currentPoint = getSvgPoint(e.clientX, e.clientY);
+    const currentPoint = getSvgPoint(event.clientX, event.clientY);
     const dx = currentPoint.x - lastPointer.x;
     const dy = currentPoint.y - lastPointer.y;
 
@@ -82,18 +88,26 @@ export default function EditablePolygon({
 
     onChange(newPoints);
     setLastPointer(currentPoint);
-  };
+  }
 
-  const handlePolygonPointerUp = (e: React.PointerEvent<SVGPolygonElement>) => {
-    if (!isDraggingPolygon) return;
+  function handlePolygonPointerUp(
+    event: React.PointerEvent<SVGPolygonElement>,
+  ) {
+    if (!isDraggingPolygon) {
+      return;
+    }
     setIsDraggingPolygon(false);
     setLastPointer(null);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
     }
-  };
+  }
 
-  const pointsString = points.map((p) => `${p.x},${p.y}`).join(" ");
+  const pointsString = points
+    .map((point) => {
+      return `${point.x},${point.y}`;
+    })
+    .join(" ");
 
   return (
     <g>
@@ -126,22 +140,26 @@ export default function EditablePolygon({
       </text>
 
       {/* 4 Corners */}
-      {points.map((point, index) => (
-        <circle
-          key={index}
-          cx={point.x}
-          cy={point.y}
-          r="30"
-          fill="white"
-          stroke="red"
-          strokeWidth="10"
-          className="cursor-move touch-none"
-          onPointerDown={(e) => handleCornerPointerDown(index, e)}
-          onPointerMove={handleCornerPointerMove}
-          onPointerUp={handleCornerPointerUp}
-          onPointerCancel={handleCornerPointerUp}
-        />
-      ))}
+      {points.map((point, index) => {
+        return (
+          <circle
+            key={index}
+            cx={point.x}
+            cy={point.y}
+            r="30"
+            fill="white"
+            stroke="red"
+            strokeWidth="10"
+            className="cursor-move touch-none"
+            onPointerDown={(event) => {
+              handleCornerPointerDown(index, event);
+            }}
+            onPointerMove={handleCornerPointerMove}
+            onPointerUp={handleCornerPointerUp}
+            onPointerCancel={handleCornerPointerUp}
+          />
+        );
+      })}
     </g>
   );
 }

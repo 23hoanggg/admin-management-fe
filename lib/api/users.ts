@@ -21,9 +21,12 @@ export interface ListUsersParams {
   pageSize: number;
 }
 
-function checkError(
-  error: { status?: number; message?: string } | null | undefined,
-): void {
+interface AuthClientError {
+  status?: number;
+  message?: string;
+}
+
+function checkError(error: AuthClientError | null | undefined): void {
   if (!error) {
     return;
   }
@@ -35,8 +38,11 @@ function checkError(
   throw new Error(error.message || "Request failed");
 }
 
-export async function listUsers({ currentPage, pageSize }: ListUsersParams) {
-  const { data, error } = await authClient.admin.listUsers({
+export async function listUsers(params: ListUsersParams) {
+  const currentPage = params.currentPage;
+  const pageSize = params.pageSize;
+
+  const result = await authClient.admin.listUsers({
     query: {
       filterField: "role",
       filterValue: "user",
@@ -46,74 +52,86 @@ export async function listUsers({ currentPage, pageSize }: ListUsersParams) {
       sortDirection: "asc",
     },
   });
-  checkError(error);
-  return data;
+  checkError(result.error);
+  return result.data;
 }
 
 export async function banUser(userId: string) {
-  const { data, error } = await authClient.admin.banUser({
-    userId,
+  const result = await authClient.admin.banUser({
+    userId: userId,
     banReason: "Banned by admin",
   });
-  checkError(error);
-  return data;
+  checkError(result.error);
+  return result.data;
 }
 
 export async function unbanUser(userId: string) {
-  const { data, error } = await authClient.admin.unbanUser({ userId });
-  checkError(error);
-  return data;
+  const result = await authClient.admin.unbanUser({
+    userId: userId,
+  });
+  checkError(result.error);
+  return result.data;
 }
 
 export async function impersonateUser(userId: string) {
-  const { data, error } = await authClient.admin.impersonateUser({ userId });
-  checkError(error);
-  return data;
+  const result = await authClient.admin.impersonateUser({
+    userId: userId,
+  });
+  checkError(result.error);
+  return result.data;
 }
 
 export async function stopImpersonateUser() {
-  const { data, error } = await authClient.admin.stopImpersonating();
-  checkError(error);
-  return data;
+  const result = await authClient.admin.stopImpersonating();
+  checkError(result.error);
+  return result.data;
 }
 
 export async function removeUser(userId: string) {
-  const { data, error } = await authClient.admin.removeUser({ userId });
-  checkError(error);
-  return data;
+  const result = await authClient.admin.removeUser({
+    userId: userId,
+  });
+  checkError(result.error);
+  return result.data;
 }
 
 export async function updateUser(userId: string, input: UpdateUserInput) {
   const updateData: Record<string, string> = {};
-  if (input.name !== undefined) updateData.name = input.name;
-  if (input.username !== undefined) updateData.username = input.username;
-  if (input.email !== undefined) updateData.email = input.email;
+  if (input.name !== undefined) {
+    updateData.name = input.name;
+  }
+  if (input.username !== undefined) {
+    updateData.username = input.username;
+  }
+  if (input.email !== undefined) {
+    updateData.email = input.email;
+  }
 
   if (Object.keys(updateData).length > 0) {
-    const { error } = await authClient.admin.updateUser({
-      userId,
+    const updateResult = await authClient.admin.updateUser({
+      userId: userId,
       data: updateData,
     });
-    checkError(error);
+    checkError(updateResult.error);
   }
 
   if (input.password) {
-    const { error } = await authClient.admin.setUserPassword({
-      userId,
+    const passwordResult = await authClient.admin.setUserPassword({
+      userId: userId,
       newPassword: input.password,
     });
-    checkError(error);
+    checkError(passwordResult.error);
   }
 }
 
 export async function createUser(input: CreateUserInput) {
-  const { data, error } = await authClient.admin.createUser({
+  const result = await authClient.admin.createUser({
     name: input.name,
     email: input.email,
     password: input.password,
     role: input.role,
     data: { username: input.username },
   });
-  checkError(error);
-  return data;
+  checkError(result.error);
+  return result.data;
 }

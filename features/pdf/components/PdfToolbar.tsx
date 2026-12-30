@@ -38,13 +38,15 @@ export default function PdfToolbar({
 
   return (
     <div className="panel-header">
-      {/* chuyen trang */}
+      {/* Điều hướng chuyển trang */}
       <div className="flex items-center gap-2">
         <button
           type="button"
           className="btn btn-sm"
           disabled={currentPage === 1}
-          onClick={() => onGoToPage(currentPage - 1)}
+          onClick={() => {
+            onGoToPage(currentPage - 1);
+          }}
         >
           Previous
         </button>
@@ -55,13 +57,15 @@ export default function PdfToolbar({
           type="button"
           className="btn btn-sm"
           disabled={currentPage === totalPages}
-          onClick={() => onGoToPage(currentPage + 1)}
+          onClick={() => {
+            onGoToPage(currentPage + 1);
+          }}
         >
           Next
         </button>
       </div>
 
-      {/* zoom % */}
+      {/* Điều khiển mức phóng to / thu nhỏ */}
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -88,7 +92,7 @@ export default function PdfToolbar({
         </button>
       </div>
 
-      {/* tools */}
+      {/* Các công cụ bổ trợ */}
       <div className="flex gap-2">
         <a
           href={imageUrl}
@@ -101,14 +105,18 @@ export default function PdfToolbar({
         <button
           type="button"
           className={`btn btn-sm ${magnifierClass}`}
-          onClick={() => onToggleMode("magnify")}
+          onClick={() => {
+            onToggleMode("magnify");
+          }}
         >
           Magnifier
         </button>
         <button
           type="button"
           className="btn btn-sm"
-          onClick={() => onToggleMode("draw")}
+          onClick={() => {
+            onToggleMode("draw");
+          }}
         >
           {drawButtonText}
         </button>

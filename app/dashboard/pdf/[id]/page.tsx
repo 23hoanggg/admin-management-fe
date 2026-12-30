@@ -20,18 +20,17 @@ function formatTotalPages(totalPages?: number): string {
 
 // detail page
 export default function PdfDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  // Lấy tham số động [id] từ URL hiện tại
+  const params = useParams<{ id: string }>();
+  const id = params.id;
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const {
-    data: pdf,
-    isPending,
-    isError,
-    error,
-  } = useQuery({
+  const pdfQuery = useQuery({
     queryKey: ["pdf", "detail", id],
-    queryFn: () => getPdfConversion(id),
+    queryFn: () => {
+      return getPdfConversion(id);
+    },
     refetchInterval: (query) => {
       const data = query.state.data;
       if (!data) {
@@ -53,7 +52,9 @@ export default function PdfDetailPage() {
 
   // delete file
   const deleteMutation = useMutation({
-    mutationFn: () => deletePdfConversion(id),
+    mutationFn: () => {
+      return deletePdfConversion(id);
+    },
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["pdf", "detail", id] });
       queryClient.invalidateQueries({ queryKey: ["pdf", "list"] });
@@ -63,13 +64,15 @@ export default function PdfDetailPage() {
     },
   });
 
-  if (isPending) {
+  if (pdfQuery.isPending) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
   }
 
-  if (isError) {
-    return <p className="text-sm text-destructive">{error.message}</p>;
+  if (pdfQuery.isError) {
+    return <p className="text-sm text-destructive">{pdfQuery.error.message}</p>;
   }
+
+  const pdf = pdfQuery.data;
 
   const isProcessing =
     pdf.status === "PROCESSING" || pdf.runpodJobStatus === "PROCESSING";
@@ -90,7 +93,9 @@ export default function PdfDetailPage() {
         <DeleteButton
           itemName={pdf.originalName}
           disabled={isProcessing}
-          onConfirm={() => deleteMutation.mutateAsync()}
+          onConfirm={() => {
+            return deleteMutation.mutateAsync();
+          }}
         />
       </div>
 

@@ -17,9 +17,16 @@ function getPolygonState(
   selectedId: string | null,
   matchedIds: Set<string> | null,
 ): PolygonState {
-  if (selectedId !== null) return "dimmed";
-  if (matchedIds === null) return "normal";
-  return matchedIds.has(id) ? "matched" : "dimmed";
+  if (selectedId !== null) {
+    return "dimmed";
+  }
+  if (matchedIds === null) {
+    return "normal";
+  }
+  if (matchedIds.has(id)) {
+    return "matched";
+  }
+  return "dimmed";
 }
 
 interface ImageAreaProps {
@@ -47,33 +54,38 @@ export default function ImageArea({
 }: ImageAreaProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const getSvgPoint = (clientX: number, clientY: number): Point => {
-    if (!svgRef.current) return { x: 0, y: 0 };
+  function getSvgPoint(clientX: number, clientY: number): Point {
+    if (!svgRef.current) {
+      return { x: 0, y: 0 };
+    }
 
     const point = svgRef.current.createSVGPoint();
     point.x = clientX;
     point.y = clientY;
 
     const ctm = svgRef.current.getScreenCTM();
-    if (!ctm) return { x: 0, y: 0 };
+    if (!ctm) {
+      return { x: 0, y: 0 };
+    }
 
     const transformed = point.matrixTransform(ctm.inverse());
     return { x: transformed.x, y: transformed.y };
-  };
+  }
 
-  // Chi an polygon tinh va lam mo cac ke khac khi that su co draft de ve EditablePolygon
   let editingId: string | null = null;
   if (draft !== null) {
     editingId = selectedId;
   }
 
-  const unselectedItems = items.filter(
-    (item) => item.id && item.id !== editingId,
-  );
+  const unselectedItems = items.filter((item) => {
+    return Boolean(item.id) && item.id !== editingId;
+  });
 
   let selectedItem: ShelfItem | undefined = undefined;
   if (editingId !== null) {
-    selectedItem = items.find((item) => item.id === editingId);
+    selectedItem = items.find((item) => {
+      return item.id === editingId;
+    });
   }
 
   return (
@@ -94,18 +106,23 @@ export default function ImageArea({
 
           {/* Unselected items rendered first */}
           {unselectedItems.map((item) => {
-            const points: Polygon =
-              item.polygon.length === 4
-                ? item.polygon
-                : bboxToPolygon(item.bbox);
+            let points: Polygon;
+            if (item.polygon.length === 4) {
+              points = item.polygon;
+            } else {
+              points = bboxToPolygon(item.bbox);
+            }
+
             const state = getPolygonState(item.id, editingId, matchedIds);
+            let opacity = 1;
+            let pointerEvents: "none" | "auto" = "auto";
+            if (state === "dimmed") {
+              opacity = 0.1;
+              pointerEvents = "none";
+            }
 
             return (
-              <g
-                key={item.id}
-                opacity={state === "dimmed" ? 0.1 : 1}
-                pointerEvents={state === "dimmed" ? "none" : "auto"}
-              >
+              <g key={item.id} opacity={opacity} pointerEvents={pointerEvents}>
                 <StaticPolygon
                   points={points}
                   shelfDigit={item.shelfDigit}

@@ -15,15 +15,11 @@ export default function JobsPage() {
   const [description, setDescription] = useState("");
   const [page, setPage] = useState(1);
 
-  const {
-    data: jobs,
-    isPending,
-    isError,
-    error,
-  } = useQuery({
+  const jobsQuery = useQuery({
     queryKey: ["jobs"],
     queryFn: listJobs,
   });
+  const jobs = jobsQuery.data;
 
   const createJobMutation = useMutation({
     mutationFn: createJob,
@@ -36,7 +32,9 @@ export default function JobsPage() {
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      return;
+    }
     createJobMutation.mutate({
       name: name.trim(),
       description: description.trim() || undefined,
@@ -45,6 +43,11 @@ export default function JobsPage() {
 
   const jobsOnPage =
     jobs?.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) ?? [];
+
+  let createButtonLabel = "Create job";
+  if (createJobMutation.isPending) {
+    createButtonLabel = "Creating…";
+  }
 
   return (
     <div className="space-y-6">
@@ -60,7 +63,9 @@ export default function JobsPage() {
             id="job-name"
             className="input"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
           />
         </div>
         <div className="flex-2">
@@ -71,7 +76,9 @@ export default function JobsPage() {
             id="job-description"
             className="input"
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => {
+              setDescription(event.target.value);
+            }}
           />
         </div>
         <button
@@ -79,7 +86,7 @@ export default function JobsPage() {
           className="btn btn-primary"
           disabled={!name.trim() || createJobMutation.isPending}
         >
-          {createJobMutation.isPending ? "Creating…" : "Create job"}
+          {createButtonLabel}
         </button>
       </form>
 
@@ -91,11 +98,13 @@ export default function JobsPage() {
 
       {/* Danh sách job */}
       <section className="panel">
-        {isPending && (
+        {jobsQuery.isPending && (
           <p className="p-4 text-sm text-muted-foreground">Loading…</p>
         )}
-        {isError && (
-          <p className="p-4 text-sm text-destructive">{error.message}</p>
+        {jobsQuery.isError && (
+          <p className="p-4 text-sm text-destructive">
+            {jobsQuery.error.message}
+          </p>
         )}
 
         {jobs && (
@@ -120,28 +129,30 @@ export default function JobsPage() {
                   </td>
                 </tr>
               )}
-              {jobsOnPage.map((job) => (
-                <tr key={job.id}>
-                  <td>
-                    <Link
-                      href={`/dashboard/jobs/${job.id}`}
-                      className="font-medium hover:underline"
-                    >
-                      {job.name}
-                    </Link>
-                  </td>
-                  <td className="text-muted-foreground">
-                    {job.description || "–"}
-                  </td>
-                  <td>
-                    <StatusBadge status={job.status} />
-                  </td>
-                  <td className="text-right">{job.shelfCount}</td>
-                  <td className="text-muted-foreground">
-                    {new Date(job.createdAt).toLocaleString("en-GB")}
-                  </td>
-                </tr>
-              ))}
+              {jobsOnPage.map((job) => {
+                return (
+                  <tr key={job.id}>
+                    <td>
+                      <Link
+                        href={`/dashboard/jobs/${job.id}`}
+                        className="font-medium hover:underline"
+                      >
+                        {job.name}
+                      </Link>
+                    </td>
+                    <td className="text-muted-foreground">
+                      {job.description || "–"}
+                    </td>
+                    <td>
+                      <StatusBadge status={job.status} />
+                    </td>
+                    <td className="text-right">{job.shelfCount}</td>
+                    <td className="text-muted-foreground">
+                      {new Date(job.createdAt).toLocaleString("en-GB")}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

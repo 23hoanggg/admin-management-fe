@@ -6,7 +6,11 @@ const colors: Record<string, string> = {
   BANNED: "text-destructive",
 };
 
-export default function StatusBadge({ status }: { status: string }) {
+interface StatusBadgeProps {
+  status: string;
+}
+
+export default function StatusBadge({ status }: StatusBadgeProps) {
   const color = colors[status] ?? "text-muted-foreground";
 
   return (

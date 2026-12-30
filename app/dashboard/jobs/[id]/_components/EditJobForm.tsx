@@ -4,21 +4,25 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Job, updateJob } from "@/lib/api/jobs";
 
-// Form sửa tên / mô tả job (chỉ admin thấy)
-export default function EditJobForm({
-  job,
-  onDone,
-}: {
+interface EditJobFormProps {
   job: Job;
+  // Hàm callback để component cha đóng form sau khi lưu hoặc bấm Cancel
   onDone: () => void;
-}) {
+}
+
+// Form sửa tên / mô tả job (chỉ admin thấy)
+export default function EditJobForm({ job, onDone }: EditJobFormProps) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(job.name);
   const [description, setDescription] = useState(job.description ?? "");
 
   const mutation = useMutation({
-    mutationFn: () =>
-      updateJob(job.id, { name: name.trim(), description: description.trim() }),
+    mutationFn: () => {
+      return updateJob(job.id, {
+        name: name.trim(),
+        description: description.trim(),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       onDone();
@@ -40,7 +44,9 @@ export default function EditJobForm({
           id="edit-job-name"
           className="input"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
           required
         />
       </div>
@@ -52,7 +58,9 @@ export default function EditJobForm({
           id="edit-job-description"
           className="input"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(event) => {
+            setDescription(event.target.value);
+          }}
         />
       </div>
       <button

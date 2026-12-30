@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageInfo, ShelfItem } from "../types/shelf";
+import { ImageInfo, PolygonDraft, ShelfItem } from "../types/shelf";
 import { useShelfEditor } from "../hooks/useShelfEditor";
 import ImageArea from "./ImageArea";
 import InfoList from "./InfoList";
@@ -21,9 +21,9 @@ export default function ShelfEditor({
 }: ShelfEditorProps) {
   const editor = useShelfEditor(jobId, initialItems);
 
-  // admin can edit
+  // admin canEdit
   let selectedId: string | null = null;
-  let draft = null;
+  let draft: PolygonDraft | null = null;
   if (canEdit) {
     selectedId = editor.selectedId;
     draft = editor.draft;

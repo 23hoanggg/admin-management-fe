@@ -11,24 +11,35 @@ import {
 import { authClient } from "@/lib/auth-client";
 
 export default function JobShelvesPage() {
-  const { id } = useParams<{ id: string }>();
-  const { data: session } = authClient.useSession();
+  // Lấy tham số động [id] từ URL hiện tại
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+  const sessionQuery = authClient.useSession();
+  const session = sessionQuery.data;
   const isAdmin = session?.user?.role === "admin";
 
-  const { data, isPending, isError, error } = useQuery({
+  const editorQuery = useQuery({
     queryKey: ["jobs", id, "editor"],
-    queryFn: () => getJobEditor(id),
+    queryFn: () => {
+      return getJobEditor(id);
+    },
   });
 
-  if (isPending)
+  if (editorQuery.isPending) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (isError)
-    return <p className="text-sm text-destructive">{error.message}</p>;
+  }
+  if (editorQuery.isError) {
+    return (
+      <p className="text-sm text-destructive">{editorQuery.error.message}</p>
+    );
+  }
+
+  const editorData = editorQuery.data;
 
   const image = {
     src: jobEditorImageUrl(id),
-    width: data.image.width,
-    height: data.image.height,
+    width: editorData.image.width,
+    height: editorData.image.height,
   };
 
   return (
@@ -47,7 +58,7 @@ export default function JobShelvesPage() {
         <ShelfEditor
           key={id}
           image={image}
-          initialItems={data.items}
+          initialItems={editorData.items}
           jobId={id}
           canEdit={isAdmin}
         />

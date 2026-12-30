@@ -1,29 +1,35 @@
 import { ShelfItem } from "../types/shelf";
 
-export const normalize = (value: unknown) =>
-  String(value ?? "")
+export function normalize(value: unknown): string {
+  return String(value ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .toLowerCase()
     .trim();
+}
 
 export function getMatchedIds(
   items: ShelfItem[],
   query: string,
 ): Set<string> | null {
-  const q = normalize(query);
-  if (!q) return null;
+  const normalizedQuery = normalize(query);
+  if (!normalizedQuery) {
+    return null;
+  }
 
-  const ids = new Set<string>();
+  const matchedIds = new Set<string>();
   for (const item of items) {
-    if (
-      normalize(item.name).includes(q) ||
-      normalize(item.shelfDigit).includes(q)
-    ) {
-      ids.add(item.id);
+    const matchesName = normalize(item.name).includes(normalizedQuery);
+    const matchesShelfDigit = normalize(item.shelfDigit).includes(
+      normalizedQuery,
+    );
+
+    if (matchesName || matchesShelfDigit) {
+      matchedIds.add(item.id);
     }
   }
-  return ids;
+
+  return matchedIds;
 }

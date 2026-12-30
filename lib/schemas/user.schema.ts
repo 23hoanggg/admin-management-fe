@@ -26,22 +26,21 @@ const createPasswordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
   .max(64, "Password must be at most 64 characters")
-  .refine((value) => value.trim().length > 0, "Password cannot be only spaces");
+  .refine((value) => {
+    return value.trim().length > 0;
+  }, "Password cannot be only spaces");
 
 const updatePasswordSchema = z
   .string()
-  .refine(
-    (value) => value === "" || value.trim().length > 0,
-    "Password cannot be only spaces",
-  )
-  .refine(
-    (value) => value === "" || value.length >= 8,
-    "Password must be at least 8 characters",
-  )
-  .refine(
-    (value) => value.length <= 64,
-    "Password must be at most 64 characters",
-  );
+  .refine((value) => {
+    return value === "" || value.trim().length > 0;
+  }, "Password cannot be only spaces")
+  .refine((value) => {
+    return value === "" || value.length >= 8;
+  }, "Password must be at least 8 characters")
+  .refine((value) => {
+    return value.length <= 64;
+  }, "Password must be at most 64 characters");
 
 export const createUserSchema = z.object({
   name: nameSchema,

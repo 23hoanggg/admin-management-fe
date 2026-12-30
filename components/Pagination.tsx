@@ -24,6 +24,14 @@ export default function Pagination({
     }
   }, [page, totalPages, onPageChange]);
 
+  function handlePreviousPage() {
+    onPageChange(safePage - 1);
+  }
+
+  function handleNextPage() {
+    onPageChange(safePage + 1);
+  }
+
   return (
     <div className="flex items-center justify-between border-t px-4 py-2.5 text-xs text-muted-foreground">
       <span>
@@ -35,7 +43,7 @@ export default function Pagination({
           type="button"
           className="btn btn-sm"
           disabled={safePage <= 1}
-          onClick={() => onPageChange(safePage - 1)}
+          onClick={handlePreviousPage}
         >
           Previous
         </button>
@@ -43,7 +51,7 @@ export default function Pagination({
           type="button"
           className="btn btn-sm"
           disabled={safePage >= totalPages}
-          onClick={() => onPageChange(safePage + 1)}
+          onClick={handleNextPage}
         >
           Next
         </button>

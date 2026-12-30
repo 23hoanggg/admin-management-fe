@@ -34,16 +34,27 @@ export default function InfoList({
   matchedIds,
   canEdit,
 }: InfoListProps) {
-  const displayItems =
-    selectedId && canEdit
-      ? items.filter((item) => item.id === selectedId)
-      : matchedIds
-        ? items.filter((item) => matchedIds.has(item.id))
-        : items;
+  const isEditingSelected = Boolean(selectedId) && canEdit;
+
+  let displayItems: ShelfItem[] = items;
+  if (isEditingSelected) {
+    displayItems = items.filter((item) => {
+      return item.id === selectedId;
+    });
+  } else if (matchedIds) {
+    displayItems = items.filter((item) => {
+      return matchedIds.has(item.id);
+    });
+  }
+
+  let emptyMessage = "No items yet.";
+  if (query.trim() !== "") {
+    emptyMessage = `No product match "${query}"`;
+  }
 
   return (
     <div className="w-full md:w-80 lg:w-96 p-3 md:p-4 flex flex-col gap-2 overflow-y-auto h-full md:h-full max-h-125 md:max-h-none border-l border-border bg-card text-card-foreground">
-      {selectedId && canEdit ? (
+      {isEditingSelected ? (
         <EditToolbar
           totalCount={items.length}
           isSaving={isSaving}
@@ -63,24 +74,24 @@ export default function InfoList({
       <div className="space-y-2 overflow-y-auto">
         {!selectedId && displayItems.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-6">
-            {query.trim() !== ""
-              ? `No product match "${query}"`
-              : "No items yet."}
+            {emptyMessage}
           </p>
         )}
 
-        {displayItems.map((item) => (
-          <ItemCard
-            key={item.id}
-            item={item}
-            isSelected={selectedId === item.id}
-            isHovered={hoveredId === item.id}
-            onHover={onHover}
-            onSelect={onSelect}
-            onEditInfo={onEditInfo}
-            canEdit={canEdit}
-          />
-        ))}
+        {displayItems.map((item) => {
+          return (
+            <ItemCard
+              key={item.id}
+              item={item}
+              isSelected={selectedId === item.id}
+              isHovered={hoveredId === item.id}
+              onHover={onHover}
+              onSelect={onSelect}
+              onEditInfo={onEditInfo}
+              canEdit={canEdit}
+            />
+          );
+        })}
       </div>
     </div>
   );

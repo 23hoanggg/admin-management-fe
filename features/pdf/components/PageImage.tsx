@@ -58,14 +58,24 @@ export default function PageImage({
   const dragScroll = useDragToScroll(canDragScroll);
   const boxInteraction = useBoxInteraction({
     containerRef: imageContainerRef,
-    isDrawing,
-    onSelect,
-    onChangeBox,
-    onAddBox,
+    isDrawing: isDrawing,
+    onSelect: onSelect,
+    onChangeBox: onChangeBox,
+    onAddBox: onAddBox,
   });
 
+  let containerCursorClass = "";
+  if (isDrawing) {
+    containerCursorClass = "cursor-crosshair";
+  }
+
+  let imageVisibilityClass = "opacity-100 transition-opacity duration-200";
+  if (isLoading || hasError) {
+    imageVisibilityClass = "opacity-0";
+  }
+
   return (
-    /* div container : {pdf image} */
+    /* Khung cuộn chứa ảnh trang PDF */
     <div
       onPointerDown={(event) => {
         onSelect(null);
@@ -88,33 +98,31 @@ export default function PageImage({
         </div>
       )}
 
-      {/* pdf img */}
+      {/* Khung ảnh PDF và các lớp box đè lên */}
       <div
         ref={imageContainerRef}
         onPointerDown={boxInteraction.onPointerDown}
         onPointerMove={boxInteraction.onPointerMove}
         onPointerUp={boxInteraction.onPointerUp}
         onPointerCancel={boxInteraction.onPointerCancel}
-        style={{ height: `${zoom}%`, aspectRatio }}
-        className={`relative m-auto shrink-0 touch-none select-none ${
-          isDrawing ? "cursor-crosshair" : ""
-        }`}
+        style={{ height: `${zoom}%`, aspectRatio: aspectRatio }}
+        className={`relative m-auto shrink-0 touch-none select-none ${containerCursorClass}`}
       >
         <img
           src={imageUrl}
           alt={`Page ${page}`}
           draggable={false}
           onLoad={(event) => {
-            const img = event.currentTarget;
-            setAspectRatio(img.naturalWidth / img.naturalHeight);
+            const imageElement = event.currentTarget;
+            setAspectRatio(
+              imageElement.naturalWidth / imageElement.naturalHeight,
+            );
             setLoadedUrl(imageUrl);
           }}
-          onError={() => setFailedUrl(imageUrl)}
-          className={`block h-full w-full max-w-none border bg-white ${
-            isLoading || hasError
-              ? "opacity-0"
-              : "opacity-100 transition-opacity duration-200"
-          }`}
+          onError={() => {
+            setFailedUrl(imageUrl);
+          }}
+          className={`block h-full w-full max-w-none border bg-white ${imageVisibilityClass}`}
         />
 
         {!isLoading && !hasError && (

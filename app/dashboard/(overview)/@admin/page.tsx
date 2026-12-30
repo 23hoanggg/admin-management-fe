@@ -6,24 +6,29 @@ import { listJobs } from "@/lib/api/jobs";
 import { listPdfConversions } from "@/features/pdf";
 
 export default function AdminSlot() {
-  const { data: session } = authClient.useSession();
+  const sessionQuery = authClient.useSession();
+  const session = sessionQuery.data;
 
   const jobs = useQuery({
     queryKey: ["jobs"],
     queryFn: listJobs,
-    enabled: !!session,
+    enabled: Boolean(session),
   });
 
   const allPdfs = useQuery({
     queryKey: ["pdf", "count", "all"],
-    queryFn: () => listPdfConversions(1, 1),
-    enabled: !!session,
+    queryFn: () => {
+      return listPdfConversions(1, 1);
+    },
+    enabled: Boolean(session),
   });
 
   const failedPdfs = useQuery({
     queryKey: ["pdf", "count", "failed"],
-    queryFn: () => listPdfConversions(1, 1, "FAILED"),
-    enabled: !!session,
+    queryFn: () => {
+      return listPdfConversions(1, 1, "FAILED");
+    },
+    enabled: Boolean(session),
   });
 
   return (

@@ -11,22 +11,19 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const {
-    data: products,
-    isPending,
-    isError,
-    error,
-  } = useQuery({
+  const productsQuery = useQuery({
     queryKey: ["products"],
     queryFn: getProductsApi,
   });
+  const products = productsQuery.data;
 
   const keyword = search.trim().toLowerCase();
-  const filtered = (products ?? []).filter(
-    (product) =>
+  const filtered = (products ?? []).filter((product) => {
+    return (
       product.name.toLowerCase().includes(keyword) ||
-      String(product.no ?? "").includes(keyword),
-  );
+      String(product.no ?? "").includes(keyword)
+    );
+  });
   const productsOnPage = filtered.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE,
@@ -50,11 +47,13 @@ export default function ProductsPage() {
           />
         </div>
 
-        {isPending && (
+        {productsQuery.isPending && (
           <p className="p-4 text-sm text-muted-foreground">Loading…</p>
         )}
-        {isError && (
-          <p className="p-4 text-sm text-destructive">{error.message}</p>
+        {productsQuery.isError && (
+          <p className="p-4 text-sm text-destructive">
+            {productsQuery.error.message}
+          </p>
         )}
 
         {products && (
@@ -76,12 +75,16 @@ export default function ProductsPage() {
                   </td>
                 </tr>
               )}
-              {productsOnPage.map((product) => (
-                <tr key={product.key}>
-                  <td className="text-muted-foreground">{product.no ?? "–"}</td>
-                  <td>{product.name}</td>
-                </tr>
-              ))}
+              {productsOnPage.map((product) => {
+                return (
+                  <tr key={product.key}>
+                    <td className="text-muted-foreground">
+                      {product.no ?? "–"}
+                    </td>
+                    <td>{product.name}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

@@ -13,7 +13,11 @@ function createQueryClient(): QueryClient {
   });
 }
 
-export default function Providers({ children }: { children: React.ReactNode }) {
+interface ProvidersProps {
+  children: React.ReactNode;
+}
+
+export default function Providers({ children }: ProvidersProps) {
   const [queryClient] = useState(createQueryClient);
 
   return (

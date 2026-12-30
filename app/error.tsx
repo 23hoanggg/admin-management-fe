@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
-export default function ErrorPage({
-  error,
-  retry,
-}: {
+interface ErrorPageProps {
   error: Error & { digest?: string };
   retry: () => void;
-}) {
+}
+
+export default function ErrorPage({ error, retry }: ErrorPageProps) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -24,7 +23,9 @@ export default function ErrorPage({
         <div className="flex justify-center gap-2">
           <button
             type="button"
-            onClick={() => retry()}
+            onClick={() => {
+              retry();
+            }}
             className="btn btn-primary"
           >
             Try again

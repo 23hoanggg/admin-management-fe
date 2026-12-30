@@ -37,18 +37,20 @@ export default function PdfListPage() {
   });
   const config = configQuery.data;
 
-  const { data, isPending, isError, error } = useQuery({
+  const pdfListQuery = useQuery({
     queryKey: ["pdf", "list", page, status, search],
-    queryFn: () => listPdfConversions(page, PAGE_SIZE, status, search),
+    queryFn: () => {
+      return listPdfConversions(page, PAGE_SIZE, status, search);
+    },
     refetchInterval: (query) => {
       const listData = query.state.data;
       if (!listData) {
         return false;
       }
 
-      const hasConvertingFile = listData.conversions.some(
-        (pdf) => pdf.status === "PENDING" || pdf.status === "PROCESSING",
-      );
+      const hasConvertingFile = listData.conversions.some((pdf) => {
+        return pdf.status === "PENDING" || pdf.status === "PROCESSING";
+      });
 
       if (hasConvertingFile) {
         return 1000;
@@ -56,10 +58,13 @@ export default function PdfListPage() {
       return false;
     },
   });
+  const data = pdfListQuery.data;
 
   const deleteMutation = useMutation({
     mutationFn: deletePdfConversion,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pdf"] }),
+    onSuccess: () => {
+      return queryClient.invalidateQueries({ queryKey: ["pdf"] });
+    },
   });
 
   function handleSearch(event: FormEvent<HTMLFormElement>): void {
@@ -109,15 +114,19 @@ export default function PdfListPage() {
               className="input w-36"
             >
               <option value="">All statuses</option>
-              {availableStatuses.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
+              {availableStatuses.map((value) => {
+                return (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                );
+              })}
             </select>
             <input
               value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              onChange={(event) => {
+                setSearchInput(event.target.value);
+              }}
               placeholder="File name"
               className="input w-48"
             />
@@ -127,11 +136,13 @@ export default function PdfListPage() {
           </form>
         </div>
 
-        {isPending && (
+        {pdfListQuery.isPending && (
           <p className="p-4 text-sm text-muted-foreground">Loading…</p>
         )}
-        {isError && (
-          <p className="p-4 text-sm text-destructive">{error.message}</p>
+        {pdfListQuery.isError && (
+          <p className="p-4 text-sm text-destructive">
+            {pdfListQuery.error.message}
+          </p>
         )}
 
         {data && (
@@ -157,59 +168,63 @@ export default function PdfListPage() {
                 </tr>
               )}
 
-              {data.conversions.map((pdf) => (
-                <tr key={pdf.id}>
-                  <td>
-                    <Link
-                      href={`/dashboard/pdf/${pdf.id}`}
-                      className="font-medium hover:underline"
-                    >
-                      {pdf.originalName}
-                    </Link>
-                    {pdf.error && (
-                      <p className="text-xs text-destructive">{pdf.error}</p>
-                    )}
-                  </td>
-                  <td>
-                    <StatusBadge status={pdf.status} />
-                  </td>
-                  <td className="text-right">
-                    {formatTotalPages(pdf.totalPages)}
-                  </td>
-                  <td className="text-muted-foreground">
-                    {new Date(pdf.createdAt).toLocaleString("en-GB")}
-                  </td>
-                  <td>
-                    <div className="flex justify-end gap-1.5">
+              {data.conversions.map((pdf) => {
+                return (
+                  <tr key={pdf.id}>
+                    <td>
                       <Link
                         href={`/dashboard/pdf/${pdf.id}`}
-                        className="btn btn-sm"
+                        className="font-medium hover:underline"
                       >
-                        View
+                        {pdf.originalName}
                       </Link>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={pdf.status !== "COMPLETED"}
-                        onClick={() => {
-                          window.open(
-                            pdfAnnotatedUrl(pdf.id),
-                            "_blank",
-                            "noopener,noreferrer",
-                          );
-                        }}
-                      >
-                        Download
-                      </button>
-                      <DeleteButton
-                        itemName={pdf.originalName}
-                        disabled={pdf.status === "PROCESSING"}
-                        onConfirm={() => deleteMutation.mutateAsync(pdf.id)}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                      {pdf.error && (
+                        <p className="text-xs text-destructive">{pdf.error}</p>
+                      )}
+                    </td>
+                    <td>
+                      <StatusBadge status={pdf.status} />
+                    </td>
+                    <td className="text-right">
+                      {formatTotalPages(pdf.totalPages)}
+                    </td>
+                    <td className="text-muted-foreground">
+                      {new Date(pdf.createdAt).toLocaleString("en-GB")}
+                    </td>
+                    <td>
+                      <div className="flex justify-end gap-1.5">
+                        <Link
+                          href={`/dashboard/pdf/${pdf.id}`}
+                          className="btn btn-sm"
+                        >
+                          View
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={pdf.status !== "COMPLETED"}
+                          onClick={() => {
+                            window.open(
+                              pdfAnnotatedUrl(pdf.id),
+                              "_blank",
+                              "noopener,noreferrer",
+                            );
+                          }}
+                        >
+                          Download
+                        </button>
+                        <DeleteButton
+                          itemName={pdf.originalName}
+                          disabled={pdf.status === "PROCESSING"}
+                          onConfirm={() => {
+                            return deleteMutation.mutateAsync(pdf.id);
+                          }}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

@@ -11,23 +11,29 @@ import {
 import DeleteButton from "@/components/DeleteButton";
 import StatusBadge from "@/components/StatusBadge";
 
+interface ShelvesSectionProps {
+  jobId: string;
+  isAdmin: boolean;
+}
+
+interface ShelfRowProps {
+  jobId: string;
+  shelf: Shelf;
+  isAdmin: boolean;
+}
+
 // Danh sách kệ của 1 job: ai cũng xem được, chỉ admin đổi tên / xoá
 export default function ShelvesSection({
   jobId,
   isAdmin,
-}: {
-  jobId: string;
-  isAdmin: boolean;
-}) {
-  const {
-    data: shelves,
-    isPending,
-    isError,
-    error,
-  } = useQuery({
+}: ShelvesSectionProps) {
+  const shelvesQuery = useQuery({
     queryKey: ["jobs", jobId, "shelves"],
-    queryFn: () => listShelves(jobId),
+    queryFn: () => {
+      return listShelves(jobId);
+    },
   });
+  const shelves = shelvesQuery.data;
 
   return (
     <section className="panel">
@@ -35,11 +41,13 @@ export default function ShelvesSection({
         <h2 className="text-sm font-semibold">Shelves</h2>
       </div>
 
-      {isPending && (
+      {shelvesQuery.isPending && (
         <p className="p-4 text-sm text-muted-foreground">Loading…</p>
       )}
-      {isError && (
-        <p className="p-4 text-sm text-destructive">{error.message}</p>
+      {shelvesQuery.isError && (
+        <p className="p-4 text-sm text-destructive">
+          {shelvesQuery.error.message}
+        </p>
       )}
 
       {shelves && shelves.length === 0 && (
@@ -57,14 +65,16 @@ export default function ShelvesSection({
             </tr>
           </thead>
           <tbody>
-            {shelves.map((shelf) => (
-              <ShelfRow
-                key={shelf.id}
-                jobId={jobId}
-                shelf={shelf}
-                isAdmin={isAdmin}
-              />
-            ))}
+            {shelves.map((shelf) => {
+              return (
+                <ShelfRow
+                  key={shelf.id}
+                  jobId={jobId}
+                  shelf={shelf}
+                  isAdmin={isAdmin}
+                />
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -73,24 +83,20 @@ export default function ShelvesSection({
 }
 
 // 1 dòng kệ: bấm Rename để sửa tên ngay trong dòng
-function ShelfRow({
-  jobId,
-  shelf,
-  isAdmin,
-}: {
-  jobId: string;
-  shelf: Shelf;
-  isAdmin: boolean;
-}) {
+function ShelfRow({ jobId, shelf, isAdmin }: ShelfRowProps) {
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(shelf.name);
 
   // Đổi tên / xoá xong thì tải lại dữ liệu của job (số kệ, danh sách kệ, editor)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });
+  function refresh() {
+    return queryClient.invalidateQueries({ queryKey: ["jobs"] });
+  }
 
   const renameMutation = useMutation({
-    mutationFn: () => updateShelf(jobId, shelf.id, name.trim()),
+    mutationFn: () => {
+      return updateShelf(jobId, shelf.id, name.trim());
+    },
     onSuccess: () => {
       setIsEditing(false);
       refresh();
@@ -98,7 +104,9 @@ function ShelfRow({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => deleteShelf(jobId, shelf.id),
+    mutationFn: () => {
+      return deleteShelf(jobId, shelf.id);
+    },
     onSuccess: refresh,
   });
 
@@ -109,7 +117,9 @@ function ShelfRow({
           <input
             className="input"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
             autoFocus
           />
         ) : (
@@ -137,7 +147,9 @@ function ShelfRow({
                   type="button"
                   className="btn btn-sm btn-primary"
                   disabled={renameMutation.isPending || !name.trim()}
-                  onClick={() => renameMutation.mutate()}
+                  onClick={() => {
+                    renameMutation.mutate();
+                  }}
                 >
                   Save
                 </button>
@@ -159,7 +171,7 @@ function ShelfRow({
                 type="button"
                 className="btn btn-sm"
                 onClick={() => {
-                  // Dong bo lai ten moi nhat tu server truoc khi mo form sua
+                  // Đồng bộ lại tên mới nhất từ server trước khi mở form sửa
                   setName(shelf.name);
                   renameMutation.reset();
                   setIsEditing(true);
@@ -170,7 +182,9 @@ function ShelfRow({
             )}
             <DeleteButton
               itemName={shelf.name}
-              onConfirm={() => deleteMutation.mutateAsync()}
+              onConfirm={() => {
+                return deleteMutation.mutateAsync();
+              }}
             />
           </div>
         </td>

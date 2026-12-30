@@ -7,6 +7,6 @@ export interface Product {
 }
 
 export async function getProductsApi(): Promise<Product[]> {
-  const res = await apiFetch("/products");
-  return res.json();
+  const response = await apiFetch("/products");
+  return response.json();
 }

@@ -45,23 +45,27 @@ export default function PdfViewer({
       />
 
       <div className="flex min-h-0 flex-1">
-        {/* thumbnail */}
+        {/* Danh sách ảnh thu nhỏ các trang */}
         <div className="w-24 shrink-0 space-y-2 overflow-y-auto border-r bg-muted p-2">
-          {pages.map((page) => (
-            <button
-              key={page.pageNumber}
-              type="button"
-              onClick={() => editor.goToPage(page.pageNumber)}
-              className="block w-full text-center text-xs"
-            >
-              <PageThumbnail
-                conversionId={conversionId}
-                pageNumber={page.pageNumber}
-                isCurrent={page.pageNumber === editor.currentPage}
-              />
-              {page.pageNumber}
-            </button>
-          ))}
+          {pages.map((page) => {
+            return (
+              <button
+                key={page.pageNumber}
+                type="button"
+                onClick={() => {
+                  editor.goToPage(page.pageNumber);
+                }}
+                className="block w-full text-center text-xs"
+              >
+                <PageThumbnail
+                  conversionId={conversionId}
+                  pageNumber={page.pageNumber}
+                  isCurrent={page.pageNumber === editor.currentPage}
+                />
+                {page.pageNumber}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex min-w-0 flex-1">

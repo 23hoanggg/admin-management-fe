@@ -59,16 +59,22 @@ function BoxLayer({
               editable={editable}
               label={label}
               onHover={onHover}
-              onDragStart={(dragMode, event) =>
-                onDragStart?.(
-                  detail.outputKey,
-                  index,
-                  box.coord,
-                  dragMode,
-                  event,
-                )
-              }
-              onDelete={() => onDelete?.(detail.outputKey, index)}
+              onDragStart={(dragMode, event) => {
+                if (onDragStart !== undefined) {
+                  onDragStart(
+                    detail.outputKey,
+                    index,
+                    box.coord,
+                    dragMode,
+                    event,
+                  );
+                }
+              }}
+              onDelete={() => {
+                if (onDelete !== undefined) {
+                  onDelete(detail.outputKey, index);
+                }
+              }}
             />
           );
         });

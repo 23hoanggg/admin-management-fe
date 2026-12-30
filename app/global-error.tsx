@@ -2,13 +2,12 @@
 
 import "./globals.css";
 
-export default function GlobalError({
-  error,
-  retry,
-}: {
+interface GlobalErrorProps {
   error: Error & { digest?: string };
   retry: () => void;
-}) {
+}
+
+export default function GlobalError({ error, retry }: GlobalErrorProps) {
   return (
     <html lang="en">
       <body className="flex min-h-dvh items-center justify-center p-6">
@@ -19,7 +18,9 @@ export default function GlobalError({
           </p>
           <button
             type="button"
-            onClick={() => retry()}
+            onClick={() => {
+              retry();
+            }}
             className="rounded border px-4 py-2 text-sm"
           >
             Try again

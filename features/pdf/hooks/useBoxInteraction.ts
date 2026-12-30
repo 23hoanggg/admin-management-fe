@@ -29,13 +29,13 @@ interface UseBoxInteractionOptions {
   onAddBox: (coord: BoxCoord) => void;
 }
 
-export function useBoxInteraction({
-  containerRef,
-  isDrawing,
-  onSelect,
-  onChangeBox,
-  onAddBox,
-}: UseBoxInteractionOptions) {
+export function useBoxInteraction(options: UseBoxInteractionOptions) {
+  const containerRef = options.containerRef;
+  const isDrawing = options.isDrawing;
+  const onSelect = options.onSelect;
+  const onChangeBox = options.onChangeBox;
+  const onAddBox = options.onAddBox;
+
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [drawingBox, setDrawingBox] = useState<DrawingBoxState | null>(null);
 
@@ -69,12 +69,12 @@ export function useBoxInteraction({
       return;
     }
 
-    onSelect({ outputKey, index });
+    onSelect({ outputKey: outputKey, index: index });
     capturePointer(event);
     setDragState({
-      outputKey,
-      index,
-      mode,
+      outputKey: outputKey,
+      index: index,
+      mode: mode,
       startMouse: mouse,
       startCoord: coord,
     });
@@ -143,16 +143,18 @@ export function useBoxInteraction({
     setDragState(null);
   }
 
-  // preview box
-  const previewCoord =
-    drawingBox !== null ? createBox(drawingBox.start, drawingBox.end) : null;
+  // Tính tọa độ khung xem trước khi đang kéo vẽ box mới
+  let previewCoord: BoxCoord | null = null;
+  if (drawingBox !== null) {
+    previewCoord = createBox(drawingBox.start, drawingBox.end);
+  }
 
   return {
-    previewCoord,
-    startDrag,
-    onPointerDown,
-    onPointerMove,
-    onPointerUp,
-    onPointerCancel,
+    previewCoord: previewCoord,
+    startDrag: startDrag,
+    onPointerDown: onPointerDown,
+    onPointerMove: onPointerMove,
+    onPointerUp: onPointerUp,
+    onPointerCancel: onPointerCancel,
   };
 }

@@ -1,13 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type {
+  ChangeEvent,
+  FormEvent,
+  PointerEvent,
+  SyntheticEvent,
+} from "react";
 import { ShelfItem } from "../types/shelf";
+
+interface EditItemChanges {
+  name: string;
+  shelfDigit: string;
+}
 
 interface EditItemModalProps {
   item: ShelfItem;
   isSaving?: boolean;
   error?: string | null;
-  onSave: (changes: { name: string; shelfDigit: string }) => void;
+  onSave: (changes: EditItemChanges) => void;
   onClose: () => void;
 }
 
@@ -28,11 +39,14 @@ export default function EditItemModal({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) {
+      return;
+    }
 
     if (!dialog.open) {
       dialog.showModal();
     }
+
     return () => {
       if (dialog.open) {
         dialog.close();
@@ -40,33 +54,55 @@ export default function EditItemModal({
     };
   }, []);
 
+  function handleDialogCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    if (!isSaving) {
+      onClose();
+    }
+  }
+
+  function handleDialogPointerDown(event: PointerEvent<HTMLDialogElement>) {
+    if (!isSaving && event.target === dialogRef.current) {
+      onClose();
+    }
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving || !isValid) {
+      return;
+    }
+    onSave({ name: trimmedName, shelfDigit: trimmedShelf });
+  }
+
+  function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
+    setName(event.target.value);
+  }
+
+  function handleShelfDigitChange(event: ChangeEvent<HTMLInputElement>) {
+    setShelfDigit(event.target.value);
+  }
+
+  let saveButtonLabel = "Save";
+  if (isSaving) {
+    saveButtonLabel = "Saving…";
+  }
+
   return (
     <dialog
       ref={dialogRef}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!isSaving) onClose();
-      }}
-      onClick={(e) => {
-        if (!isSaving && e.target === dialogRef.current) onClose();
-      }}
+      onCancel={handleDialogCancel}
+      onPointerDown={handleDialogPointerDown}
       className="m-auto w-full max-w-md rounded-lg bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/50"
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (isSaving || !isValid) return;
-          onSave({ name: trimmedName, shelfDigit: trimmedShelf });
-        }}
-        className="flex flex-col gap-4 p-5"
-      >
+      <form onSubmit={handleFormSubmit} className="flex flex-col gap-4 p-5">
         <h2 className="text-lg font-bold text-foreground">Edit shelf info</h2>
 
         <label className="flex flex-col gap-1 text-sm font-medium text-secondary-foreground">
           Name
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={handleNameChange}
             autoFocus
             required
             disabled={isSaving}
@@ -78,7 +114,7 @@ export default function EditItemModal({
           Shelf number
           <input
             value={shelfDigit}
-            onChange={(e) => setShelfDigit(e.target.value)}
+            onChange={handleShelfDigitChange}
             required
             disabled={isSaving}
             className="input"
@@ -101,7 +137,7 @@ export default function EditItemModal({
             disabled={isSaving || !isValid}
             className="btn btn-primary"
           >
-            {isSaving ? "Saving…" : "Save"}
+            {saveButtonLabel}
           </button>
         </div>
       </form>

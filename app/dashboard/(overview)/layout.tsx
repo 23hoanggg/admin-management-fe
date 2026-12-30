@@ -16,7 +16,7 @@ export default function OverviewLayout({
   return (
     <>
       {children}
-      <div className="grid h-full min-h-140 grid-cols-[minmax(0,1fr)_minmax(380px,520px)] grid-rows-[minmax(0,1fr)_auto] gap-4">
+      <div className="grid h-full min-h-140 grid-cols-[minmax(0,1fr)_minmax(260px,320px)] grid-rows-[minmax(0,1fr)_auto] gap-4">
         <section className="panel min-h-0 overflow-y-auto">{activity}</section>
 
         <section className="panel row-span-2 min-h-0 overflow-y-auto">
