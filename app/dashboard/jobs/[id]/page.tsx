@@ -12,7 +12,6 @@ import EditJobForm from "./_components/EditJobForm";
 import ShelvesSection from "./_components/ShelvesSection";
 
 export default function JobDetailPage() {
-  // Lấy tham số động [id] từ URL hiện tại
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
@@ -57,7 +56,7 @@ export default function JobDetailPage() {
             href="/dashboard/jobs"
             className="text-xs text-muted-foreground hover:underline"
           >
-            ← Jobs
+            ‹ Jobs
           </Link>
           <h1 className="text-lg font-semibold">{job.name}</h1>
           <p className="text-sm text-muted-foreground">

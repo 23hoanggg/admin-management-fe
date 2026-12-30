@@ -20,7 +20,6 @@ function formatTotalPages(totalPages?: number): string {
 
 // detail page
 export default function PdfDetailPage() {
-  // Lấy tham số động [id] từ URL hiện tại
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
@@ -85,7 +84,7 @@ export default function PdfDetailPage() {
             href="/dashboard/pdf"
             className="text-xs text-muted-foreground hover:underline"
           >
-            ← PDF to images
+            ‹ PDF to images
           </Link>
           <h1 className="text-lg font-semibold">{pdf.originalName}</h1>
         </div>

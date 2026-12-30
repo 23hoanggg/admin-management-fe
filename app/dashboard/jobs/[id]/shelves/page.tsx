@@ -11,7 +11,6 @@ import {
 import { authClient } from "@/lib/auth-client";
 
 export default function JobShelvesPage() {
-  // Lấy tham số động [id] từ URL hiện tại
   const params = useParams<{ id: string }>();
   const id = params.id;
   const sessionQuery = authClient.useSession();
@@ -49,7 +48,7 @@ export default function JobShelvesPage() {
           href={`/dashboard/jobs/${id}`}
           className="text-xs text-muted-foreground hover:underline"
         >
-          ← Back to job
+          ‹ Back to job
         </Link>
         <h1 className="text-lg font-semibold">Shelf editor</h1>
       </div>

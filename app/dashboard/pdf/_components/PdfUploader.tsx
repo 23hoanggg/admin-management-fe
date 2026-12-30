@@ -48,7 +48,6 @@ export default function PdfUploader({ config, onUploaded }: PdfUploaderProps) {
       return;
     }
     setFiles((previousFiles) => {
-      // Giữ các file đã chọn trước đó và nối thêm file mới
       return [...previousFiles, ...Array.from(fileList)];
     });
     setMessage("");
