@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   deletePdfConversion,
@@ -34,6 +34,7 @@ export default function PdfListPage() {
   const configQuery = useQuery({
     queryKey: ["pdf", "config"],
     queryFn: getPdfConfig,
+    staleTime: Infinity,
   });
   const config = configQuery.data;
 
@@ -67,7 +68,7 @@ export default function PdfListPage() {
     },
   });
 
-  function handleSearch(event: FormEvent<HTMLFormElement>): void {
+  function handleSearch(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     setSearch(searchInput.trim());
     setPage(1);
@@ -199,20 +200,20 @@ export default function PdfListPage() {
                         >
                           View
                         </Link>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={pdf.status !== "COMPLETED"}
-                          onClick={() => {
-                            window.open(
-                              pdfAnnotatedUrl(pdf.id),
-                              "_blank",
-                              "noopener,noreferrer",
-                            );
-                          }}
-                        >
-                          Download
-                        </button>
+                        {pdf.status === "COMPLETED" ? (
+                          <a
+                            href={pdfAnnotatedUrl(pdf.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-sm"
+                          >
+                            Download
+                          </a>
+                        ) : (
+                          <button type="button" className="btn btn-sm" disabled>
+                            Download
+                          </button>
+                        )}
                         <DeleteButton
                           itemName={pdf.originalName}
                           disabled={pdf.status === "PROCESSING"}

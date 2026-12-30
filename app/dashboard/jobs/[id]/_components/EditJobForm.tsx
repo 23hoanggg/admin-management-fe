@@ -6,11 +6,9 @@ import { type Job, updateJob } from "@/lib/api/jobs";
 
 interface EditJobFormProps {
   job: Job;
-  // Hàm callback để component cha đóng form sau khi lưu hoặc bấm Cancel
   onDone: () => void;
 }
 
-// Form sửa tên / mô tả job (chỉ admin thấy)
 export default function EditJobForm({ job, onDone }: EditJobFormProps) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(job.name);
@@ -29,7 +27,7 @@ export default function EditJobForm({ job, onDone }: EditJobFormProps) {
     },
   });
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     mutation.mutate();
   }

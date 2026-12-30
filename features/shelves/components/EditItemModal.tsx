@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type {
   ChangeEvent,
-  FormEvent,
   PointerEvent,
+  SubmitEvent,
   SyntheticEvent,
 } from "react";
 import { ShelfItem } from "../types/shelf";
@@ -67,7 +67,7 @@ export default function EditItemModal({
     }
   }
 
-  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleFormSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving || !isValid) {
       return;

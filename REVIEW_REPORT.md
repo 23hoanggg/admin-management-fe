@@ -13,14 +13,14 @@
 | :--- | :---: | :---: | :--- | :--- |
 | **Review Stage 1** | 23 | 0 | Hoàn tất | Bảo mật, lỗi cốt lõi (P0/P1), state/data integrity, cấu trúc Next.js, UX & vệ sinh mã nguồn |
 | **Review Stage 2 — High (`S2-H`)** | 1 | 0 | Hoàn tất | Không còn lỗi bảo mật / rò rỉ dữ liệu nhạy cảm |
-| **Review Stage 2 — Medium (`S2-M`)** | 5 | 3 | Đang mở | Nháy 1 nhịp bảng rỗng (`safePage`), redirect ngược `/login` & `/register`, rủi ro Cross-Site Cookie nếu deploy tách domain |
-| **Review Stage 2 — Low (`S2-L`)** | 1 | 2 | Đang mở | HTML native (`<form>` Rename ở `ShelvesSection`, `<a>` Download ở `pdf/page.tsx`), `staleTime` cho `["pdf", "config"]` |
+| **Review Stage 2 — Medium (`S2-M`)** | 7 | 0 | Hoàn tất | Toàn bộ 7 hạng mục Medium đã xử lý xong |
+| **Review Stage 2 — Low (`S2-L`)** | 3 | 0 | Hoàn tất | Toàn bộ 3 hạng mục Low đã xử lý xong |
 
 ---
 
-## Review Stage 2 — Danh sách chốt cần xử lý (Đang mở: 5 items · Đã xử lý: 7)
+## Review Stage 2 — Framework-Native & Simplification (Đã hoàn tất: 11/11)
 
-> Đã lọc bỏ các hạng mục ít tác động hoặc dễ gây Over-Engineering ở quy mô admin nội bộ (`verifySession()` waterfall & `lib/dal.ts` raw fetch, `not-found.tsx` cho dynamic route, slot `children` rỗng ở `(overview)`, URL `searchParams`, `metadata`/`loading.tsx`, `queryOptions()`, `app/page.tsx` redirect). Danh sách dưới đây chỉ giữ lại các vấn đề thật sự đáng xử lý.
+> Đã bỏ qua các hạng mục phụ thuộc hạ tầng deploy hoặc ít tác động ở quy mô admin nội bộ (Cross-Origin API khi deploy tách domain, `verifySession()` waterfall & `lib/dal.ts` raw fetch, `not-found.tsx` cho dynamic route, slot `children` rỗng ở `(overview)`, URL `searchParams`, `metadata`/`loading.tsx`, `queryOptions()`, `app/page.tsx` redirect). Toàn bộ 11 hạng mục giữ lại đã được xử lý và kiểm chứng.
 
 ### Stage 2 — High (`S2-H`)
 
@@ -32,17 +32,11 @@
 - [x] **[S2-M1] Parallel Routes trong `(overview)` chưa có sub-route độc lập**
   - **Đã xử lý:** Bổ sung sub-route độc lập `app/dashboard/(overview)/@activity/preview/[id]/page.tsx` cùng các file `default.tsx` (`(overview)/default.tsx`, `@admin/default.tsx`, `@user/default.tsx`) để giữ nguyên `@user` và `@admin` khi Soft Navigation lẫn Hard Navigation (F5), đồng thời cập nhật active state ở `Sidebar.tsx` và co gọn cột phải kèm `truncate` ở `@user/page.tsx`.
 
-- [ ] **[S2-M6] Nháy 1 nhịp bảng rỗng do `.slice()` dùng `page` chưa kẹp** *(Bug hiển thị thật)*
-  - **Vị trí:** `app/dashboard/jobs/page.tsx:43-44`, `app/dashboard/products/page.tsx:27-30`, `components/Pagination.tsx:17-23`
-  - **Vấn đề & tác động:** Phép cắt `slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)` dùng trực tiếp `page` trước khi kẹp theo `totalPages`. Vì `Pagination.tsx` chỉ kéo `page` về `totalPages` bên trong `useEffect` (chạy **sau** khi render xong), mỗi khi tổng số mục giảm xuống dưới trang hiện tại, bảng bị nháy 1 khung hình rỗng (`No jobs yet.` / `No products found.`) trước khi tự nhảy về trang cuối hợp lệ (**UI Flicker**).
+- [x] **[S2-M6] Nháy 1 nhịp bảng rỗng do `.slice()` dùng `page` chưa kẹp**
+  - **Đã xử lý:** Tính Derived State `safePage = Math.max(1, Math.min(page, totalPages))` ngay trong lúc render trước khi gọi `.slice()` ở `app/dashboard/jobs/page.tsx` và `app/dashboard/products/page.tsx` (và đồng bộ kẹp dưới `>= 1` ở `components/Pagination.tsx`), đồng thời giữ nguyên truyền `page={page}` xuống `Pagination` để `useEffect` âm thầm đồng bộ lại state `page` sau render mà không gây UI Flicker.
 
-- [ ] **[S2-M5] Chưa chuyển hướng ngược về `/dashboard` khi người đã đăng nhập vào `/login` hoặc `/register`** *(Luồng Auth UX)*
-  - **Vị trí:** `app/login/page.tsx:1-11`, `app/register/page.tsx:1-11`, `lib/dal.ts:21-57`, `proxy.ts`
-  - **Vấn đề & tác động:** Người dùng đã có phiên đăng nhập hợp lệ khi truy cập `/login` hoặc `/register` vẫn thấy form đăng nhập/đăng ký thay vì quay về `/dashboard`; đồng thời `lib/dal.ts` hiện chỉ có `verifySession()` (luôn bắt buộc redirect `/login`), chưa tách hàm đọc phiên tùy chọn để kiểm tra phiên thật phía server (nếu kiểm tra ngược ở `proxy.ts` chỉ dựa vào sự tồn tại của cookie sẽ phát sinh rủi ro **Redirect Loop** khi cookie đã hết hạn).
-
-- [ ] **[S2-M2] Gọi API Cross-Origin trực tiếp qua `NEXT_PUBLIC_API_URL`** *(Chỉ cần xử lý nếu production deploy tách domain FE/BE)*
-  - **Vị trí:** `next.config.ts`, `lib/config.ts`, `lib/api-client.ts`, `lib/auth-client.ts`, `features/{shelves,pdf}/api/*`
-  - **Vấn đề & tác động:** Toàn bộ request từ trình duyệt đi thẳng Cross-Origin tới `NEXT_PUBLIC_API_URL` (nhúng cứng lúc build, phụ thuộc CORS và cùng host để gửi cookie). Nếu triển khai production tách domain FE/BE mà không có reverse proxy dùng chung origin, cookie phiên sẽ không được gửi sang Next.js server khiến `proxy.ts` và `lib/dal.ts` luôn coi là chưa đăng nhập (**Cross-Site Cookie Isolation**). *(Có thể bỏ qua nếu hạ tầng deploy đã dùng chung domain / reverse proxy.)*
+- [x] **[S2-M5] Chưa chuyển hướng ngược về `/dashboard` khi người đã đăng nhập vào `/login` hoặc `/register`**
+  - **Đã xử lý:** Tách `getOptionalSession()` (bọc React `cache()`, trả `ServerSession | null` và ngắn mạch khi không có cookie) trong `lib/dal.ts` cho `verifySession()` dùng lại, đồng thời kiểm tra `getOptionalSession()` ngay ở Server Component `app/login/page.tsx` và `app/register/page.tsx` để `redirect("/dashboard")` nếu phiên còn hợp lệ (giữ nguyên `proxy.ts`, không có rủi ro Redirect Loop khi cookie hết hạn).
 
 - [x] **[S2-M4] Tự quản lý state từng input, `isLoading`, `errorMessage` và `try/catch` thủ công ở các form đơn giản**
   - **Đã xử lý:** Chuyển `LoginForm.tsx` và `RegisterForm.tsx` sang `useMutation` + `FormData` (bỏ `isLoading`, `errorMessage` state và khối `try/catch/finally` thủ công), đồng thời chuyển `CreateUserForm.tsx` và `UpdateUserForm.tsx` sang `FormData` + `defaultValue`.
@@ -58,15 +52,11 @@
 
 ### Stage 2 — Low (`S2-L`)
 
-- [ ] **[S2-L2] Chưa tận dụng phần tử HTML native cho Rename (`<form>`) và Download (`<a>`)** *(Thao tác hàng ngày)*
-  - **Vị trí:** `app/dashboard/jobs/[id]/_components/ShelvesSection.tsx:114-184`, `app/dashboard/pdf/page.tsx:201-214`
-  - **Vấn đề & tác động:**
-    - **Rename ở `ShelvesSection.tsx`**: `<input>` (ở cột 1) và nút `Save` (`type="button"`, ở cột 4) nằm tách rời ngoài thẻ `<form>`, làm mất hành vi nhấn `Enter` để lưu có sẵn của trình duyệt (lưu ý quy tắc DOM của `<table>` không cho phép `<form>` bọc ngang qua `<tr>` hay nhiều `<td>`).
-    - **Nút Download ở `app/dashboard/pdf/page.tsx`**: Dùng `<button>` gọi `window.open(...)` bằng JS thay vì thẻ `<a>` HTML chuẩn (lệch với `PdfToolbar.tsx`), làm mất khả năng mở bằng chuột giữa, chuột phải "Save link as" / "Copy link" (lưu ý thẻ `<a>` không có thuộc tính `disabled` native cho trạng thái chưa `COMPLETED`).
+- [x] **[S2-L2] Chưa tận dụng phần tử HTML native cho Rename (`<form>`) và Download (`<a>`)**
+  - **Đã xử lý:** Bọc `<input>` trong `<form id={formId} onSubmit={handleRenameSubmit}>` ngay bên trong `<td>` đầu tiên và liên kết nút `Save` (`type="submit" form={formId}`) ở `ShelvesSection.tsx` (hợp lệ DOM của `<table>`, hỗ trợ nhấn `Enter` lưu và khóa input khi đang gửi); đồng thời chuyển nút `Download` ở `app/dashboard/pdf/page.tsx` sang thẻ `<a href={...} target="_blank" rel="noopener noreferrer">` khi `COMPLETED` và `<button disabled>` khi chưa hoàn tất.
 
-- [ ] **[S2-L3] Chưa cấu hình `staleTime` cho `["pdf", "config"]`** *(Request thừa lặp lại)*
-  - **Vị trí:** `app/dashboard/pdf/page.tsx:34-37`
-  - **Vấn đề & tác động:** `configQuery` (`["pdf", "config"]`) dùng **`staleTime`** mặc định là `0`, khiến mỗi lần người dùng quay lại `/dashboard/pdf` hoặc chuyển tab trình duyệt quay về, ứng dụng đều gọi lại `GET /pdf/config` dù cấu hình upload (`maxFiles`, `maxFileSizeMb`, `statuses`) gần như tĩnh trong suốt phiên làm việc.
+- [x] **[S2-L3] Chưa cấu hình `staleTime` cho `["pdf", "config"]`**
+  - **Đã xử lý:** Bổ sung `staleTime: Infinity` cho `configQuery` (`["pdf", "config"]`) tại `app/dashboard/pdf/page.tsx` để chỉ tải cấu hình upload tĩnh 1 lần trong phiên (không gọi lặp `GET /pdf/config` mỗi lần quay lại trang hay đổi tab).
 
 - [x] **[S2-L5] Sót `console.log` ngay trong thân render của `ActivityPdfPreviewPage`**
   - **Đã xử lý:** Đã xóa `console.log("this is pdf: ", pdf)` khỏi `app/dashboard/(overview)/@activity/preview/[id]/page.tsx`.

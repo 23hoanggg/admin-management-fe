@@ -18,15 +18,13 @@ export interface ServerSession {
   };
 }
 
-async function fetchVerifiedSession(): Promise<ServerSession> {
+async function fetchSession(): Promise<ServerSession | null> {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
   if (cookieHeader === "") {
-    redirect("/login");
+    return null;
   }
-
-  let session: ServerSession | null = null;
 
   try {
     const response = await fetch(`${API_URL}/api/auth/get-session`, {
@@ -42,12 +40,20 @@ async function fetchVerifiedSession(): Promise<ServerSession> {
         typeof body.user?.id === "string" &&
         typeof body.session?.id === "string"
       ) {
-        session = body;
+        return body;
       }
     }
   } catch {
-    session = null;
+    return null;
   }
+
+  return null;
+}
+
+export const getOptionalSession = cache(fetchSession);
+
+export async function verifySession(): Promise<ServerSession> {
+  const session = await getOptionalSession();
 
   if (session === null) {
     redirect("/login");
@@ -55,5 +61,3 @@ async function fetchVerifiedSession(): Promise<ServerSession> {
 
   return session;
 }
-
-export const verifySession = cache(fetchVerifiedSession);

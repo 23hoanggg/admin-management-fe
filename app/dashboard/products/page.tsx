@@ -24,9 +24,11 @@ export default function ProductsPage() {
       String(product.no ?? "").includes(keyword)
     );
   });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.max(1, Math.min(page, totalPages));
   const productsOnPage = filtered.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
   );
 
   return (

@@ -16,7 +16,7 @@ export default function Pagination({
   onPageChange,
 }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const safePage = Math.min(page, totalPages);
+  const safePage = Math.max(1, Math.min(page, totalPages));
 
   useEffect(() => {
     if (page > totalPages) {

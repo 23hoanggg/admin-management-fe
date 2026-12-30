@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   deleteShelf,
@@ -22,7 +22,7 @@ interface ShelfRowProps {
   isAdmin: boolean;
 }
 
-// Danh sách kệ của 1 job: ai cũng xem được, chỉ admin đổi tên / xoá
+// Danh sách kệ của 1 job
 export default function ShelvesSection({
   jobId,
   isAdmin,
@@ -82,13 +82,14 @@ export default function ShelvesSection({
   );
 }
 
-// 1 dòng kệ: bấm Rename để sửa tên ngay trong dòng
+// 1 dòng kệ
 function ShelfRow({ jobId, shelf, isAdmin }: ShelfRowProps) {
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(shelf.name);
 
-  // Đổi tên / xoá xong thì tải lại dữ liệu của job (số kệ, danh sách kệ, editor)
+  const formId = `rename-shelf-${shelf.id}`;
+
   function refresh() {
     return queryClient.invalidateQueries({ queryKey: ["jobs"] });
   }
@@ -110,18 +111,29 @@ function ShelfRow({ jobId, shelf, isAdmin }: ShelfRowProps) {
     onSuccess: refresh,
   });
 
+  function handleRenameSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (renameMutation.isPending || !name.trim()) {
+      return;
+    }
+    renameMutation.mutate();
+  }
+
   return (
     <tr>
       <td>
         {isEditing ? (
-          <input
-            className="input"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-            autoFocus
-          />
+          <form id={formId} onSubmit={handleRenameSubmit}>
+            <input
+              className="input"
+              value={name}
+              disabled={renameMutation.isPending}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+              autoFocus
+            />
+          </form>
         ) : (
           shelf.name
         )}
@@ -144,12 +156,10 @@ function ShelfRow({ jobId, shelf, isAdmin }: ShelfRowProps) {
             {isEditing ? (
               <>
                 <button
-                  type="button"
+                  type="submit"
+                  form={formId}
                   className="btn btn-sm btn-primary"
                   disabled={renameMutation.isPending || !name.trim()}
-                  onClick={() => {
-                    renameMutation.mutate();
-                  }}
                 >
                   Save
                 </button>

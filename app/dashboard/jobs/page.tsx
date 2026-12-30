@@ -41,8 +41,10 @@ export default function JobsPage() {
     });
   }
 
+  const totalPages = Math.max(1, Math.ceil((jobs?.length ?? 0) / PAGE_SIZE));
+  const safePage = Math.max(1, Math.min(page, totalPages));
   const jobsOnPage =
-    jobs?.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) ?? [];
+    jobs?.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE) ?? [];
 
   let createButtonLabel = "Create job";
   if (createJobMutation.isPending) {
