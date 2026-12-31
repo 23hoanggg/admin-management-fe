@@ -34,7 +34,6 @@ export function usePdfEditor(
 
   const baseDetails = getEditableDetails(details);
 
-  // Ưu tiên dùng bản nháp (draft) nếu người dùng đã chỉnh sửa, ngược lại dùng dữ liệu gốc
   let shownDetails = baseDetails;
   if (draft !== null) {
     shownDetails = draft;
@@ -110,7 +109,6 @@ export function usePdfEditor(
     setZoom(100);
   }
 
-  // Cập nhật tọa độ khi kéo hoặc đổi kích thước box
   function handleChangeBox(
     outputKey: string,
     index: number,
@@ -128,7 +126,6 @@ export function usePdfEditor(
     setDraft(nextDetails);
   }
 
-  // Thêm một box mới do người dùng vẽ tay
   function handleAddBox(coord: BoxCoord): void {
     if (saveMutation.isPending) {
       return;
@@ -140,13 +137,11 @@ export function usePdfEditor(
       boxes: [{ coord: coord, pageId: currentPage - 1 }],
       isAdded: true,
     };
-    // Sao chép toàn bộ phần tử trong shownDetails và nối thêm newBox vào cuối mảng
     setDraft([...shownDetails, newBox]);
     setSelected({ outputKey: newBox.outputKey, index: 0 });
     setMode("view");
   }
 
-  // Xóa một box khỏi danh sách nháp
   function handleDeleteBox(outputKey: string, index: number): void {
     if (saveMutation.isPending) {
       return;
@@ -156,7 +151,6 @@ export function usePdfEditor(
     setSelected(null);
   }
 
-  // Chọn card ở danh sách bên phải và tự động chuyển tới trang chứa box đó
   function handleSelectCard(outputKey: string): void {
     setMode("view");
 
@@ -238,12 +232,10 @@ export function usePdfEditor(
     },
   });
 
-  // Kích hoạt lưu các thay đổi lên server
   function handleSave(): void {
     saveMutation.mutate();
   }
 
-  // Hủy toàn bộ thay đổi chưa lưu
   function handleCancel(): void {
     setDraft(null);
     setSelected(null);

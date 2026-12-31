@@ -23,7 +23,6 @@ export function boxToStyle(coord: BoxCoord): CSSProperties {
   };
 }
 
-// Chuyển tọa độ chuột trên màn hình sang tỷ lệ 0..1 so với kích thước ảnh
 export function mouseToRatio(
   event: PointerClientPosition,
   imageElement: HTMLElement,

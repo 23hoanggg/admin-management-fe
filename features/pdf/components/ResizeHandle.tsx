@@ -14,7 +14,6 @@ function getCornerCursorClass(corner: ResizeCorner): string {
   return "cursor-nesw-resize";
 }
 
-// Nút kéo đổi kích thước ở 4 góc của box
 export default function ResizeHandle({
   corner,
   onDragStart,

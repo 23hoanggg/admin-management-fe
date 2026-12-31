@@ -20,7 +20,7 @@
 
 ## Review Stage 2 — Framework-Native & Simplification (Đã hoàn tất: 11/11)
 
-> Đã bỏ qua các hạng mục phụ thuộc hạ tầng deploy hoặc ít tác động ở quy mô admin nội bộ (Cross-Origin API khi deploy tách domain, `verifySession()` waterfall & `lib/dal.ts` raw fetch, `not-found.tsx` cho dynamic route, slot `children` rỗng ở `(overview)`, URL `searchParams`, `metadata`/`loading.tsx`, `queryOptions()`, `app/page.tsx` redirect). Toàn bộ 11 hạng mục giữ lại đã được xử lý và kiểm chứng.
+
 
 ### Stage 2 — High (`S2-H`)
 

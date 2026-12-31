@@ -3,7 +3,6 @@ import { getOptionalSession } from "@/lib/dal";
 import LoginForm from "@/components/auth/LoginForm";
 
 export default async function LoginPage() {
-  // Kiểm tra phiên thật phía server để đẩy thẳng về /dashboard (tránh Redirect Loop khi cookie hết hạn)
   const session = await getOptionalSession();
   if (session !== null) {
     redirect("/dashboard");

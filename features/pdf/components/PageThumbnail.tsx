@@ -21,7 +21,6 @@ export default function PageThumbnail({
   const hasError = failedUrl === thumbUrl;
   const isLoading = loadedUrl !== thumbUrl && !hasError;
 
-  // Kiểm tra ảnh đã nằm sẵn trong cache trình duyệt hay chưa ngay khi gắn vào DOM
   const handleImgRef = useCallback(
     (imageElement: HTMLImageElement | null) => {
       if (imageElement === null || !imageElement.complete) {

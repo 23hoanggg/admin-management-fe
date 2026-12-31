@@ -75,7 +75,7 @@ export default function PageImage({
   }
 
   return (
-    /* Khung cuộn chứa ảnh trang PDF */
+    /*  PDF */
     <div
       onPointerDown={(event) => {
         onSelect(null);
@@ -98,7 +98,7 @@ export default function PageImage({
         </div>
       )}
 
-      {/* Khung ảnh PDF và các lớp box đè lên */}
+      {/*  PDF + Box overlay */}
       <div
         ref={imageContainerRef}
         onPointerDown={boxInteraction.onPointerDown}

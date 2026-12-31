@@ -92,7 +92,7 @@ export default function PdfToolbar({
         </button>
       </div>
 
-      {/* Các công cụ bổ trợ */}
+      {/* Tools */}
       <div className="flex gap-2">
         <a
           href={imageUrl}

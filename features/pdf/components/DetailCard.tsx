@@ -20,7 +20,6 @@ function getCardColorClass(isSelected: boolean, isHovered: boolean): string {
   return "border-border";
 }
 
-// Thẻ hiển thị thông tin một mục lỗi hoặc box thêm tay
 export default function DetailCard({
   detail,
   isHovered,

@@ -28,7 +28,6 @@ export default function MagnifierLens({
     mouseY: 0,
   });
 
-  // Cập nhật kích thước ảnh và tọa độ kính lúp theo vị trí con trỏ chuột
   function updatePosition(event: MouseEvent<HTMLDivElement>): void {
     const rect = event.currentTarget.getBoundingClientRect();
     const left = rect.left;

@@ -143,7 +143,6 @@ export function useBoxInteraction(options: UseBoxInteractionOptions) {
     setDragState(null);
   }
 
-  // Tính tọa độ khung xem trước khi đang kéo vẽ box mới
   let previewCoord: BoxCoord | null = null;
   if (drawingBox !== null) {
     previewCoord = createBox(drawingBox.start, drawingBox.end);

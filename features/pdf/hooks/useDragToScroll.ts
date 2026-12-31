@@ -11,7 +11,6 @@ interface DragStart {
 export function useDragToScroll(enabled: boolean) {
   const dragStart = useRef<DragStart | null>(null);
 
-  // Lưu vị trí chuột và thanh cuộn khi bắt đầu kéo
   function onPointerDown(event: PointerEvent<HTMLDivElement>): void {
     if (!enabled) {
       return;
@@ -24,7 +23,6 @@ export function useDragToScroll(enabled: boolean) {
     };
   }
 
-  // Cập nhật vị trí cuộn theo khoảng cách kéo chuột
   function onPointerMove(event: PointerEvent<HTMLDivElement>): void {
     const start = dragStart.current;
     if (start === null) {

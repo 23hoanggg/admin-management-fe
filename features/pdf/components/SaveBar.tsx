@@ -5,7 +5,6 @@ interface SaveBarProps {
   onCancel: () => void;
 }
 
-// Thanh lưu hoặc hủy các thay đổi chưa được lưu
 export default function SaveBar({
   isSaving,
   error,

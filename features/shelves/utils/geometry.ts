@@ -1,6 +1,5 @@
 import { BoundingBox, Point, Polygon } from "../types/shelf";
 
-// Chuyển đổi hình chữ nhật [x, y, width, height] thành 4 đỉnh theo chiều kim đồng hồ
 export function bboxToPolygon(bbox: BoundingBox): Polygon {
   const x = bbox[0];
   const y = bbox[1];
@@ -15,7 +14,6 @@ export function bboxToPolygon(bbox: BoundingBox): Polygon {
   ];
 }
 
-// Giới hạn tọa độ điểm nằm trong phạm vi kích thước ảnh [0..width, 0..height]
 export function clampPoint(
   point: Point,
   imageWidth: number,
@@ -33,7 +31,6 @@ export function clampPoint(
   };
 }
 
-// Tịnh tiến toàn bộ đa giác theo (dx, dy) nhưng không cho vượt ra ngoài biên ảnh
 export function translatePolygonWithinBounds(
   polygon: Polygon,
   dx: number,
@@ -53,7 +50,6 @@ export function translatePolygonWithinBounds(
   const minY = Math.min(...yValues);
   const maxY = Math.max(...yValues);
 
-  // Tính khoảng dịch chuyển tối đa được phép trên trục X và trục Y
   const allowedDx = Math.max(-minX, Math.min(dx, imageWidth - maxX));
   const allowedDy = Math.max(-minY, Math.min(dy, imageHeight - maxY));
 

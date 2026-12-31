@@ -22,7 +22,6 @@ interface ShelfRowProps {
   isAdmin: boolean;
 }
 
-// Danh sách kệ của 1 job
 export default function ShelvesSection({
   jobId,
   isAdmin,
@@ -181,7 +180,6 @@ function ShelfRow({ jobId, shelf, isAdmin }: ShelfRowProps) {
                 type="button"
                 className="btn btn-sm"
                 onClick={() => {
-                  // Đồng bộ lại tên mới nhất từ server trước khi mở form sửa
                   setName(shelf.name);
                   renameMutation.reset();
                   setIsEditing(true);

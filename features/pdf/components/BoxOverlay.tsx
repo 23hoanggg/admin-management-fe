@@ -46,7 +46,6 @@ export default function BoxOverlay({
 }: BoxOverlayProps) {
   const colorClass = getBoxColorClass(isSelected, isHovered);
 
-  // Chế độ chỉ xem (dùng khi đang vẽ box mới hoặc bật kính lúp)
   if (!editable) {
     return (
       <div
@@ -62,7 +61,6 @@ export default function BoxOverlay({
     );
   }
 
-  // Chế độ chỉnh sửa: bắt đầu kéo di chuyển box
   function handleMoveStart(event: PointerEvent): void {
     event.stopPropagation();
     if (onDragStart !== undefined) {
